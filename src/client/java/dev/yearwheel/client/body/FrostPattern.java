@@ -29,8 +29,10 @@ public final class FrostPattern {
 	/**
 	 * All layers below each other in one picture, ARGB. The thermometer is at {@code quietX, quietY} and gets a thinner
 	 * frost around it, as do the bars at the bottom.
+	 *
+	 * @param pixel pixels of the interface to a side of one of the picture; the quiet places are given in those of the interface
 	 */
-	public static int[] draw(int width, int height, int quietX, int quietY, int quietWidth, int quietHeight) {
+	public static int[] draw(int width, int height, int pixel, int quietX, int quietY, int quietWidth, int quietHeight) {
 		FrostPattern pattern = new FrostPattern(width, height);
 		pattern.rime();
 		int[] pixels = new int[width * height * LAYERS * 2];
@@ -38,8 +40,8 @@ public final class FrostPattern {
 		for (int y = 0; y < height; y++) {
 			for (int x = 0; x < width; x++) {
 				int i = x + y * width;
-				float quiet = Math.min(outside(x, y, quietX, quietY, quietWidth, quietHeight, 34),
-					outside(x, y, width / 2 - 92, height - 52, 184, 52, 34));
+				float quiet = Math.min(outside(x * pixel, y * pixel, quietX, quietY, quietWidth, quietHeight, 34),
+					outside(x * pixel, y * pixel, width * pixel / 2 - 92, height * pixel - 52, 184, 52, 34));
 				quiet = 0.35F + 0.65F * quiet;
 				float value = Math.clamp(pattern.alpha[i], 0, 0.85F) * quiet;
 				int a = Math.round(value * 255);

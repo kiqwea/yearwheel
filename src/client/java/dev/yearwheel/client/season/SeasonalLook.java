@@ -10,6 +10,7 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.ColorResolverRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -41,7 +42,7 @@ public final class SeasonalLook {
 		return current == null ? NO_CLIMATE : current.climate(biome);
 	};
 
-	/** Everything that changes its look, to skip sections without any of it. */
+	/** Everything that changes its look, to skip sections without any of it. Other leaves show another side when those beside them get bare. */
 	private static final Set<Block> SEASONAL = Set.of(
 		Blocks.GRASS_BLOCK, Blocks.SHORT_GRASS, Blocks.TALL_GRASS, Blocks.FERN, Blocks.LARGE_FERN, Blocks.BUSH,
 		Blocks.PINK_PETALS, Blocks.WILDFLOWERS, Blocks.VINE, Blocks.SPRUCE_LEAVES,
@@ -58,6 +59,11 @@ public final class SeasonalLook {
 	public static void register() {
 		ColorResolverRegistry.register(CLIMATE);
 		ClientTickEvents.END_LEVEL_TICK.register(SeasonalLook::tick);
+		// A world that has been left must not stay in memory.
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, minecraft) -> {
+			level = null;
+			view = null;
+		});
 	}
 
 	public static void configChanged() {
@@ -148,7 +154,7 @@ public final class SeasonalLook {
 			}
 
 			for (int index = 0; index < chunk.getSectionsCount(); index++) {
-				if (chunk.getSection(index).maybeHas(state -> SEASONAL.contains(state.getBlock()))) {
+				if (chunk.getSection(index).maybeHas(state -> SEASONAL.contains(state.getBlock()) || state.getBlock() instanceof LeavesBlock)) {
 					Minecraft.getInstance().levelExtractor.setSectionDirty(pos.x(), chunk.getSectionYFromSectionIndex(index), pos.z());
 					left--;
 				}

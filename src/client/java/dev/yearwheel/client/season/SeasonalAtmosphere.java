@@ -9,6 +9,7 @@ import dev.yearwheel.weather.Winds;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -65,6 +66,7 @@ public final class SeasonalAtmosphere {
 
 	public static void register() {
 		ClientTickEvents.END_LEVEL_TICK.register(SeasonalAtmosphere::tick);
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, minecraft) -> level = null);
 	}
 
 	private static void tick(ClientLevel current) {

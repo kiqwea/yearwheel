@@ -11,6 +11,10 @@ final class Draught {
 	static final byte UP = 1;
 	/** On top of a shaft and under a lid: smoke is pushed out to the sides. The number of open sides is added to this. */
 	static final byte OUT = 1;
+	/** In a pipe that goes aside: all smoke moves on to one side, the way out. The number of the side is added, see {@link #STEPS}. */
+	static final byte ASIDE = 6;
+	/** Cells to the next one on each side: west, east, north, south. */
+	static final int[] STEPS = {-HeatKernel.X, HeatKernel.X, -HeatKernel.Z, HeatKernel.Z};
 
 	/** A shaft is at most this many blocks of air across: 1x1 or 2x2. */
 	private static final int WIDEST = 4;
@@ -31,6 +35,8 @@ final class Draught {
 
 	private final Blocks blocks;
 	private final int[] cells = new int[3 * SEARCHED];
+	/** The side the search first went to on its way to a cell, -1 for none yet. */
+	private final int[] first = new int[SEARCHED];
 	/** Blocks around the section that have been looked at: every one is asked for several times. */
 	private final byte[] known = new byte[WIDTH * WIDTH * HEIGHT];
 	private int minX;
@@ -86,7 +92,7 @@ final class Draught {
 					inShaft = true;
 				}
 
-				kind = !draws ? NONE : this.air(x, fromY + y + 1, z) ? UP : (byte) (OUT + this.sides(x, fromY + y, z));
+				kind = !draws ? NONE : this.air(x, fromY + y + 1, z) ? UP : this.underLid(x, fromY + y, z);
 				left = draws ? reach : 0;
 			} else {
 				inShaft = false;
@@ -95,7 +101,7 @@ final class Draught {
 					left--;
 					kind = UP;
 				} else if (!this.air(x, fromY + y + 1, z) && this.shaft(x, fromY + y - 1, z) && this.leadsOut(x, fromY + y - 1, z)) {
-					kind = (byte) (OUT + this.sides(x, fromY + y, z));
+					kind = this.underLid(x, fromY + y, z);
 				}
 			}
 
@@ -131,6 +137,13 @@ final class Draught {
 	private int sides(int x, int y, int z) {
 		return (this.air(x - 1, y, z) ? 1 : 0) + (this.air(x + 1, y, z) ? 1 : 0)
 			+ (this.air(x, y, z - 1) ? 1 : 0) + (this.air(x, y, z + 1) ? 1 : 0);
+	}
+
+	private byte underLid(int x, int y, int z) {
+		int side = this.wayOut(x, y, z);
+		// In a pipe the smoke knows only one way. Right under a cap with holes on more sides it takes all of them.
+		return side >= 0 && !this.blocks.open(x + (side == 0 ? -1 : side == 1 ? 1 : 0), y, z + (side == 2 ? -1 : side == 3 ? 1 : 0))
+			? (byte) (ASIDE + side) : (byte) (OUT + this.sides(x, y, z));
 	}
 
 	/** Air with walls all around it, not more of it than a chimney has. */
@@ -195,10 +208,16 @@ final class Draught {
 
 	/** Smoke looks for its way up or to the sides, never down. */
 	private boolean open(int x, int y, int z) {
+		return this.wayOut(x, y, z) != -2;
+	}
+
+	/** The side to go to first on the shortest way to the open air, -1 if it is straight up or here, -2 if there is none. */
+	private int wayOut(int x, int y, int z) {
 		int count = 1;
 		this.cells[0] = x;
 		this.cells[1] = y;
 		this.cells[2] = z;
+		this.first[0] = -1;
 
 		for (int i = 0; i < count; i++) {
 			int atX = this.cells[3 * i];
@@ -206,7 +225,7 @@ final class Draught {
 			int atZ = this.cells[3 * i + 2];
 
 			if (this.blocks.open(atX, atY, atZ)) {
-				return true;
+				return this.first[i];
 			}
 
 			for (int side = 0; side < 5 && count < SEARCHED; side++) {
@@ -223,11 +242,12 @@ final class Draught {
 					this.cells[3 * count] = toX;
 					this.cells[3 * count + 1] = toY;
 					this.cells[3 * count + 2] = toZ;
+					this.first[count] = i == 0 ? side - 1 : this.first[i];
 					count++;
 				}
 			}
 		}
 
-		return false;
+		return -2;
 	}
 }

@@ -72,6 +72,11 @@ tasks.matching { it.name == 'runClientGameTest' }.configureEach {
 }
 
 loom.runs.configureEach { run ->
+	// -Ptests=yearwheel-test:load* runs only these server tests.
+	if (run.name == 'gameTest' && findProperty('tests')) {
+		run.vmArg "-Dfabric-api.gametest.filter=${findProperty('tests')}"
+	}
+
 	if (run.name == 'clientGameTest') {
 		run.runDir clientTestDir
 		run.programArgs '--graphicsBackend', backend.toUpperCase()
@@ -152,9 +157,11 @@ tasks.register('runWithMods', net.fabricmc.loom.task.prod.ClientProductionRunTas
 	if (findProperty('withMods')) {
 		mods.from fileTree(findProperty('withMods').toString()) { include '*.jar' }
 	}
-	runDir = file('build/withMods')
-	def base = file('build/withModsBase')
-	def target = file('build/withMods')
+	// -PwithModsBase=<folder> starts from another base, -PwithModsName=<name> plays in build/<name>.
+	def name = (findProperty('withModsName') ?: 'withMods').toString()
+	runDir = file("build/${name}")
+	def base = file((findProperty('withModsBase') ?: 'build/withModsBase').toString())
+	def target = file("build/${name}")
 	// Gradle empties the folder first, so the copy is made here.
 	doFirst {
 		base.eachFileRecurse(groovy.io.FileType.FILES) { from ->
@@ -165,6 +172,9 @@ tasks.register('runWithMods', net.fabricmc.loom.task.prod.ClientProductionRunTas
 	}
 	jvmArgs.addAll '-Dyearwheel.test.guest=true', '-Dyearwheel.test.guestTicks=1200'
 	programArgs.addAll '--username', 'Guest', '--quickPlaySingleplayer', 'visit'
+	if (findProperty('backend')) {
+		programArgs.addAll '--graphicsBackend', backend.toUpperCase()
+	}
 }
 
 dependencies {

@@ -1,6 +1,7 @@
 package dev.yearwheel.test;
 
 import dev.yearwheel.Yearwheel;
+import dev.yearwheel.config.ConfigIO;
 import dev.yearwheel.body.BodyService;
 import dev.yearwheel.body.BodyState;
 import dev.yearwheel.calendar.CalendarMath;
@@ -29,6 +30,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.clock.WorldClocks;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.level.ChunkPos;
@@ -255,6 +257,42 @@ public final class FixesGameTest {
 		HeatGameTest.check(helper, VillageService.bellsAndFires(helper.getLevel()).contains(at), "nobody looks after the fire");
 		VillageService.update(helper.getLevel(), at, date(Season.SPRING), 10);
 		HeatGameTest.check(helper, !VillageService.bellsAndFires(helper.getLevel()).contains(at), "the fire burns on");
+		helper.succeed();
+	}
+
+	/** On a full server there may be no room for one more fire. As soon as there is, it has to warm. */
+	@GameTest(skyAccess = true, padding = 12)
+	public void aFireThatFoundNoRoomWarmsLater(GameTestHelper helper) {
+		YearwheelConfig.Heat config = ConfigIO.parse("{}").heat;
+		config.maxSections = 0;
+		HeatGameTest.room(helper, 5, 3, Blocks.OAK_PLANKS, Blocks.OAK_PLANKS);
+		helper.setBlock(new BlockPos(3, 2, 3), Blocks.CAMPFIRE);
+		HeatLevel heat = new HeatLevel(helper.getLevel(), config, pos -> 0);
+		BlockPos near = helper.absolutePos(new BlockPos(3, 3, 3));
+		int players = helper.getLevel().players().size();
+		heat.hold(near);
+		heat.advance(20);
+		// Players of other tests make room for themselves.
+		HeatGameTest.check(helper, players > 0 || heat.offset(near) == 0, "there was room after all");
+		config.maxSections = 700;
+		heat.advance(200);
+		HeatGameTest.check(helper, heat.offset(near) > 5, "the fire stays cold: " + heat.offset(near));
+		HeatGameTest.room(helper, 5, 3, Blocks.AIR, Blocks.AIR);
+		helper.succeed();
+	}
+
+	/** A game that crashes or is killed leaves behind what was saved last: without the mod its day must run normally. */
+	@GameTest
+	public void theSpeedOfTheDayIsNotSaved(GameTestHelper helper) {
+		MinecraftServer server = helper.getLevel().getServer();
+		var clock = server.registryAccess().getOrThrow(WorldClocks.OVERWORLD);
+		float own = server.clockManager().getInstance(clock).rate();
+		float saved = server.clockManager().packState().clocks().get(clock).rate();
+		server.clockManager().setRate(clock, 3);
+		float chosen = server.clockManager().packState().clocks().get(clock).rate();
+		server.clockManager().setRate(clock, own);
+		HeatGameTest.check(helper, own != 1 && saved == 1, "speed of a winter day: " + own + ", saved: " + saved);
+		HeatGameTest.check(helper, chosen == 3, "a speed set by /time rate is saved as " + chosen);
 		helper.succeed();
 	}
 }

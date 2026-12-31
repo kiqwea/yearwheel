@@ -41,6 +41,10 @@ import org.jspecify.annotations.Nullable;
 public final class HeatLevel {
 	private static final int SECOND = 20;
 	private static final int SCANS_PER_TICK = 24;
+	/** Heat is not saved. Whoever joins or comes from afar does not wait so long for their home to get warm again. */
+	private static final int HURRY_SECONDS = 120;
+	/** About what a player with a big base and lava below it needs. */
+	private static final int PLAYER_SECTIONS = 200;
 	private static final int AMBIENT_STEPS = 40;
 	/** A still section is looked at once in this many steps. */
 	private static final int STILL_STEPS = 8;
@@ -67,6 +71,8 @@ public final class HeatLevel {
 	private Long2IntOpenHashMap covered = new Long2IntOpenHashMap();
 	private final LongArrayFIFOQueue toScan = new LongArrayFIFOQueue();
 	private final LongOpenHashSet toScanSet = new LongOpenHashSet();
+	/** Sections with a source that had to stay out. */
+	private final LongOpenHashSet refused = new LongOpenHashSet();
 	private final List<SectionPos> held = new ArrayList<>();
 
 	private final float[] scratch = new float[HeatKernel.SIZE];
@@ -84,6 +90,7 @@ public final class HeatLevel {
 			return chunk != null && y > chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15);
 		}
 	});
+	private final OpenSky sky;
 	private final List<HeatSection> queue = new ArrayList<>();
 	private int queued;
 	private boolean stepping;
@@ -92,6 +99,7 @@ public final class HeatLevel {
 	private double windShare;
 	private long tick;
 	private long nextStep;
+	private int hurryUntil;
 
 	private final long[] times = new long[100];
 	private int thinning = 1;
@@ -99,6 +107,7 @@ public final class HeatLevel {
 	/** @param climate background temperature of a block */
 	public HeatLevel(ServerLevel level, YearwheelConfig.Heat config, ToDoubleFunction<BlockPos> climate) {
 		this.level = level;
+		this.sky = new OpenSky(level);
 		this.config = config;
 		this.climate = climate;
 		this.rates = HeatRates.of(config);
@@ -111,7 +120,7 @@ public final class HeatLevel {
 			this.toAir[material] = (float) source.toAir;
 		}
 
-		this.lightReach = (int) Math.ceil(Math.max(config.torchlight.getLast()[0], config.firelight.getLast()[0]));
+		this.lightReach = (int) Math.ceil(Math.max(config.candlelight.getLast()[0], Math.max(config.torchlight.getLast()[0], config.firelight.getLast()[0])));
 	}
 
 	// ---- What others ask for
@@ -378,7 +387,8 @@ public final class HeatLevel {
 
 		if (!this.stepping && this.tick >= this.nextStep) {
 			this.begin();
-			this.nextStep = this.tick + this.config.stepTicks;
+			// Somebody has just come: their fires have burned all the time, so the first minutes pass faster.
+			this.nextStep = this.tick + (this.step < this.hurryUntil ? 1 : this.config.stepTicks);
 		}
 
 		if (this.stepping) {
@@ -838,9 +848,26 @@ public final class HeatLevel {
 
 		this.covered = next;
 		this.sections.values().removeIf(section -> !next.containsKey(section.key));
+
+		for (HeatSection section : this.sections.values()) {
+			for (int side = 0; section.unseen != 0 && side < 6; side++) {
+				if ((section.unseen & 1 << side) != 0 && this.level.getChunkSource().getChunkNow(section.x + SIDE_X[side], section.z + SIDE_Z[side]) != null) {
+					section.blocksChanged = true;
+				}
+			}
+		}
+
+		if (!this.refused.isEmpty() && this.sections.size() < this.mostSections()) {
+			this.refused.forEach(this::scanLater);
+			this.refused.clear();
+		}
 	}
 
 	private void cover(SectionPos center, Long2IntOpenHashMap next) {
+		if (!this.covered.containsKey(center.asLong())) {
+			this.hurryUntil = this.step + HURRY_SECONDS * SECOND / this.config.stepTicks;
+		}
+
 		int radius = this.config.radiusChunks + 1;
 		int height = this.config.radiusSections + 1;
 
@@ -893,16 +920,24 @@ public final class HeatLevel {
 			LevelChunkSection blocks = this.blocks(x, y, z);
 
 			if (blocks != null && !blocks.hasOnlyAir() && blocks.maybeHas(state -> BlockHeat.source(BlockHeat.code(state)))) {
-				this.open(x, y, z);
+				if (this.open(x, y, z) == null) {
+					// No room at the moment: a fire must not stay cold for good because of that.
+					this.refused.add(key);
+				}
 			}
 		}
+	}
+
+	/** More players keep more homes warm at the same time. What that costs in time has its own limit, a step only takes longer. */
+	private int mostSections() {
+		return Math.max(this.config.maxSections, this.level.players().size() * PLAYER_SECTIONS);
 	}
 
 	private @Nullable HeatSection open(int x, int y, int z) {
 		long key = SectionPos.asLong(x, y, z);
 		HeatSection section = this.sections.get(key);
 
-		if (section == null && this.covered.containsKey(key) && this.sections.size() < this.config.maxSections) {
+		if (section == null && this.covered.containsKey(key) && this.sections.size() < this.mostSections()) {
 			section = new HeatSection(x, y, z, key);
 			section.ambientStep = this.step;
 			this.sections.put(key, section);
@@ -963,8 +998,12 @@ public final class HeatLevel {
 
 		// A new roof or a hole in it changes the air all the way down.
 		if (BlockHeat.roof(before) != BlockHeat.roof(after) && y >= chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15)) {
-			for (int down = 1; down <= this.config.radiusSections * 2 + 2; down++) {
-				this.dirty(SectionPos.asLong(x >> 4, (y >> 4) - down, z >> 4));
+			for (int down = 0; down <= this.config.radiusSections * 2 + 2; down++) {
+				// Walls of a chimney as well: they count for the columns beside them.
+				for (int column = 0; column < 4; column++) {
+					this.dirty(SectionPos.asLong(x + (column % 2 == 0 ? -OpenSky.AROUND : OpenSky.AROUND) >> 4, (y >> 4) - down,
+						z + (column < 2 ? -OpenSky.AROUND : OpenSky.AROUND) >> 4));
+				}
 			}
 		}
 	}
@@ -1046,6 +1085,7 @@ public final class HeatLevel {
 		section.sources.clear();
 		section.heated.clear();
 		section.torches.clear();
+		section.candles.clear();
 		section.fires.clear();
 		section.sandAtLava.clear();
 		section.pools.clear();
@@ -1058,7 +1098,7 @@ public final class HeatLevel {
 
 		for (int z = 0; z < 16; z++) {
 			for (int x = 0; x < 16; x++) {
-				int top = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+				int top = this.sky.below(chunk, (section.x << 4) + x, (section.z << 4) + z);
 
 				for (int y = 0; y < 16; y++) {
 					int code = BlockHeat.code(blocks.getBlockState(x, y, z));
@@ -1084,8 +1124,9 @@ public final class HeatLevel {
 						section.windows.add(cell);
 					}
 
-					if (BlockHeat.torch(code)) {
+					if (BlockHeat.torch(code) || BlockHeat.candles(code) > 0) {
 						section.torches.add(cell);
+						section.candles.add(BlockHeat.candles(code));
 					} else if (BlockHeat.flame(code)) {
 						section.fires.add(cell);
 					}
@@ -1540,10 +1581,12 @@ public final class HeatLevel {
 
 	private void lookAround(HeatSection section, byte[] materials) {
 		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+		section.unseen = 0;
 
 		for (int side = 0; side < 6; side++) {
 			LevelChunk chunk = this.level.getChunkSource().getChunkNow(section.x + SIDE_X[side], section.z + SIDE_Z[side]);
 			boolean exists = this.blocks(section.x + SIDE_X[side], section.y + SIDE_Y[side], section.z + SIDE_Z[side]) != null;
+			section.unseen |= chunk == null ? 1 << side : 0;
 
 			for (int a = 0; a < 16; a++) {
 				for (int b = 0; b < 16; b++) {
@@ -1557,7 +1600,7 @@ public final class HeatLevel {
 					cursor.set((section.x << 4) + cellX(cell), (section.y << 4) + cellY(cell), (section.z << 4) + cellZ(cell));
 					byte material = BlockHeat.material(BlockHeat.code(chunk.getBlockState(cursor)));
 					boolean open = material == HeatMaterial.AIR
-						&& cursor.getY() > chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, cursor.getX() & 15, cursor.getZ() & 15);
+						&& cursor.getY() > this.sky.below(chunk, cursor.getX(), cursor.getZ());
 					materials[cell] = open ? HeatMaterial.OPEN_AIR : material;
 				}
 			}
@@ -1607,12 +1650,15 @@ public final class HeatLevel {
 						continue;
 					}
 
-					for (int cell : other.torches) {
-						section.torchlight = this.shine(section, section.torchlight, x * 16 + cellX(cell), y * 16 + cellY(cell), z * 16 + cellZ(cell), this.config.torchlight);
+					for (int i = 0; i < other.torches.size(); i++) {
+						int cell = other.torches.getInt(i);
+						int candles = other.candles.getInt(i);
+						section.torchlight = this.shine(section, section.torchlight, x * 16 + cellX(cell), y * 16 + cellY(cell), z * 16 + cellZ(cell),
+							candles == 0 ? this.config.torchlight : this.config.candlelight, candles == 0 ? 1 : (1 + candles) / 2.0);
 					}
 
 					for (int cell : other.fires) {
-						section.firelight = this.shine(section, section.firelight, x * 16 + cellX(cell), y * 16 + cellY(cell), z * 16 + cellZ(cell), this.config.firelight);
+						section.firelight = this.shine(section, section.firelight, x * 16 + cellX(cell), y * 16 + cellY(cell), z * 16 + cellZ(cell), this.config.firelight, 1);
 					}
 				}
 			}
@@ -1620,7 +1666,7 @@ public final class HeatLevel {
 	}
 
 	/** Coordinates are relative to the section that is lit. */
-	private float @Nullable [] shine(HeatSection section, float @Nullable [] light, int fromX, int fromY, int fromZ, List<double[]> strength) {
+	private float @Nullable [] shine(HeatSection section, float @Nullable [] light, int fromX, int fromY, int fromZ, List<double[]> strength, double times) {
 		int reach = (int) Math.ceil(strength.getLast()[0]);
 		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
 
@@ -1633,7 +1679,7 @@ public final class HeatLevel {
 						continue;
 					}
 
-					float value = (float) ClimateModel.interpolate(strength, distance);
+					float value = (float) (ClimateModel.interpolate(strength, distance) * times);
 					int cell = HeatKernel.index(x, y, z);
 
 					if (light != null && light[cell] >= value || !this.airAt(section, cursor, x, y, z) && distance > 0

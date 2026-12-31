@@ -12,6 +12,7 @@ import dev.yearwheel.network.HeatRequestPayload;
 import dev.yearwheel.network.HeatViewPayload;
 import java.util.ArrayList;
 import java.util.List;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -81,6 +82,11 @@ public final class TemperatureOverlay {
 		ClientTickEvents.END_CLIENT_TICK.register(TemperatureOverlay::tick);
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			requested = false;
+			view = null;
+			labels = List.of();
+		});
+		// The numbers of the world before mean nothing here, the server sends new ones.
+		ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((minecraft, level) -> {
 			view = null;
 			labels = List.of();
 		});

@@ -85,6 +85,12 @@ public final class LeafLitterService {
 
 	/** Brings the litter of a chunk to the state of the given date. */
 	public static void update(ServerLevel level, LevelChunk chunk, long calendarTicks, YearwheelConfig config) {
+		// Switched off: what lies there already goes.
+		if (!config.visuals.placeLeafLitter) {
+			clear(level, chunk);
+			return;
+		}
+
 		double position = CalendarMath.seasonPosition(calendarTicks, config.calendar);
 		List<Integer> saved = chunk.getAttachedOrElse(PLACED, List.of());
 		IntOpenHashSet placed = new IntOpenHashSet(saved);

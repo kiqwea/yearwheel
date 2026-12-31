@@ -25,6 +25,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Water that dries in the heat, puddles, the roofs of villages and fire in a drought. */
@@ -110,10 +111,17 @@ public final class WaterGameTest {
 			at(helper, Season.SUMMER, 7, 0, () -> {
 				BlockPos middle = helper.absolutePos(new BlockPos(3, 1, 3));
 				HeatGameTest.log("desert at noon: surface of the water %.1f, %.3f of a block a minute", Waters.surface(level, middle), Waters.loss(level, middle, false));
-				visits(helper, 1);
-				int soon = water(helper);
+				int soon = 0;
+
+				// Every block dries by chance: now and then a visit takes the whole pond, but not five times in a row.
+				for (int i = 0; i < 5; i++) {
+					pond(helper);
+					visits(helper, 1);
+					soon = Math.max(soon, water(helper));
+				}
+
 				visits(helper, 200);
-				HeatGameTest.log("a pond of 9: after a single visit %d are left, in the end %d", soon, water(helper));
+				HeatGameTest.log("a pond of 9: after a single visit up to %d are left, in the end %d", soon, water(helper));
 				HeatGameTest.check(helper, soon > 0, "a pond dries at once");
 				HeatGameTest.check(helper, water(helper) == 0, "a pond does not dry: " + water(helper));
 			});
@@ -258,6 +266,40 @@ public final class WaterGameTest {
 			HeatGameTest.check(helper, water(helper) == 9, "without drying " + water(helper) + " of 9 are there");
 		} finally {
 			config.water.enabled = true;
+		}
+
+		helper.succeed();
+	}
+
+	/** What is left of a pond flows over the dry part of its bed. That is no reason for the rain or a restore to leave it dry. */
+	@GameTest(skyAccess = true, padding = 8)
+	public void aBedWithFlowingWaterFillsUpAgain(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		YearwheelConfig config = Yearwheel.config();
+		double rains = config.weather.dryLandRain;
+		config.weather.dryLandRain = 1;
+
+		try {
+			for (boolean rain : new boolean[]{true, false}) {
+				ground(helper, Biomes.DESERT, Blocks.SANDSTONE);
+				pond(helper);
+				at(helper, Season.SUMMER, 7, 0, () -> visits(helper, 200));
+				HeatGameTest.check(helper, water(helper) == 0, "the pond did not dry: " + water(helper));
+
+				for (BlockPos pos : BlockPos.betweenClosed(2, 1, 2, 4, 1, 4)) {
+					helper.setBlock(pos, Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 1));
+				}
+
+				if (rain) {
+					at(helper, Season.WINTER, 6, 1, () -> visits(helper, 100));
+				} else {
+					chunks(helper, chunk -> Waters.restore(level, chunk));
+				}
+
+				HeatGameTest.check(helper, water(helper) == 9, (rain ? "rain" : "restoring") + " gave back " + water(helper) + " of 9");
+			}
+		} finally {
+			config.weather.dryLandRain = rains;
 		}
 
 		helper.succeed();

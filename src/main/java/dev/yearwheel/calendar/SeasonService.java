@@ -5,6 +5,8 @@ import dev.yearwheel.config.YearwheelConfig;
 import dev.yearwheel.foliage.FoliageModel;
 import dev.yearwheel.network.CalendarPayload;
 import dev.yearwheel.weather.FallHistory;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -13,6 +15,8 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.Holder;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.clock.ClockState;
+import net.minecraft.world.clock.PackedClockStates;
 import net.minecraft.world.clock.ServerClockManager;
 import net.minecraft.world.clock.WorldClock;
 import net.minecraft.world.clock.WorldClocks;
@@ -177,6 +181,26 @@ public final class SeasonService {
 			data.appliedRate = target;
 			data.setDirty();
 		}
+	}
+
+	/** The clocks as they are saved: without the speed the mod has set, which is put back on the first tick. */
+	public static PackedClockStates withNormalSpeed(MinecraftServer server, PackedClockStates states) {
+		ClockState state = states.clocks().get(clock(server));
+
+		if (state == null || state.rate() == 1.0F) {
+			return states;
+		}
+
+		CalendarData data = server.getDataStorage().get(CalendarData.TYPE);
+
+		// Somebody used /time rate: that speed is part of the world.
+		if (data == null || state.rate() != data.appliedRate) {
+			return states;
+		}
+
+		Map<Holder<WorldClock>, ClockState> clocks = new HashMap<>(states.clocks());
+		clocks.put(clock(server), new ClockState(state.totalTicks(), state.partialTick(), 1.0F, state.paused()));
+		return new PackedClockStates(clocks);
 	}
 
 	private static CalendarPayload payload(MinecraftServer server, CalendarData data) {

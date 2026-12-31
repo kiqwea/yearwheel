@@ -7,7 +7,9 @@ import dev.yearwheel.heat.Temperatures;
 import dev.yearwheel.nature.CropRules;
 import dev.yearwheel.weather.WindModel.Wind;
 import dev.yearwheel.weather.Winds;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -41,6 +43,15 @@ public final class SeasonalWeather {
 	public static void register() {
 		SandGrain.register();
 		ClientTickEvents.END_LEVEL_TICK.register(SeasonalWeather::tick);
+		ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((minecraft, level) -> calm());
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, minecraft) -> calm());
+	}
+
+	/** The fog of a storm does not come along through a portal. */
+	private static void calm() {
+		blizzard = 0;
+		sandstorm = 0;
+		volume = 1;
 	}
 
 	/** Strength of the blizzard around the camera, 0 to 1. */
@@ -88,7 +99,7 @@ public final class SeasonalWeather {
 		sandstorm += ((outside ? Winds.sandstorm(level, pos) : 0) - sandstorm) * GLIDE;
 
 		if (level.getGameTime() % 20 == 0) {
-			volume = snowAround(level, pos) ? (float) Math.max(0, Math.min(1, config.visuals.sounds.snowVolume)) : 1;
+			volume = config.visuals.sounds.enabled && snowAround(level, pos) ? (float) Math.max(0, Math.min(1, config.visuals.sounds.snowVolume)) : 1;
 		}
 
 		RandomSource random = level.getRandom();

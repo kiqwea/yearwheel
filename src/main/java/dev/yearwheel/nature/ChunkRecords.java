@@ -14,6 +14,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FlowerBedBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 
@@ -110,11 +111,17 @@ public final class ChunkRecords {
 			return;
 		}
 
+		int packed = pack(pos);
+
 		if (old.getBlock() == next.getBlock()) {
+			// Somebody has added petals of their own: the bed is theirs from now on.
+			if (old.getBlock() instanceof FlowerBedBlock && old != next && plant(chunk, packed) instanceof Plant bed && bed.kind() == Kind.TEMPORARY) {
+				putPlant(chunk, new Plant(packed, bed.state(), Kind.TAKEN));
+			}
+
 			return;
 		}
 
-		int packed = pack(pos);
 		Ice ice = ice(chunk, packed);
 
 		if (ice != null && SeasonIce.isIce(old) && !SeasonIce.isIce(next)) {

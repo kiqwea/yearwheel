@@ -10,6 +10,8 @@ import net.fabricmc.loader.api.FabricLoader;
 public final class TestWorld implements ModInitializer {
 	@Override
 	public void onInitialize() {
+		StrangeBlocks.register();
+
 		ServerLifecycleEvents.SERVER_STARTING.register(server -> {
 			Yearwheel.config().calendar.randomStart = false;
 			Yearwheel.config().calendar.startSeason = 3;

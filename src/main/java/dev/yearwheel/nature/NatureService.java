@@ -50,6 +50,10 @@ public final class NatureService {
 	/** The same for falling snow, while it falls. */
 	private static final int SNOW_NOTE_TICKS = 400;
 
+	/** How often chunks far from everybody are looked at, and how many of them at a time. */
+	private static final int FAR_TICKS = 100;
+	private static final int FAR_LOOKS = 10;
+
 	private static final Map<ServerLevel, Set<Long>> LOADED = new HashMap<>();
 	private static final Map<ServerLevel, LinkedHashSet<Long>> WAITING = new HashMap<>();
 	private static final Map<ServerLevel, Long> LAST_TICKS = new HashMap<>();
@@ -204,7 +208,7 @@ public final class NatureService {
 				ChunkPos pos = ChunkPos.unpack(packed);
 				LevelChunk chunk = surrounded(level, pos);
 
-				// Chunks without neighbours wait for the walk around players.
+				// Chunks without neighbours wait until those are loaded, see farAway.
 				if (chunk != null && behind(level, chunk, ticks)) {
 					catchUp(level, chunk, ticks, config);
 				}
@@ -212,6 +216,11 @@ public final class NatureService {
 		}
 
 		walk(level, ticks, config);
+
+		if (level.getGameTime() % FAR_TICKS == 0) {
+			farAway(level, ticks, config);
+		}
+
 		Waters.boil(level, config);
 	}
 
@@ -229,19 +238,61 @@ public final class NatureService {
 		}
 
 		Map<Long, Long> skipped = skipped(level);
-		List<ChunkPos> chunks = new ArrayList<>();
+		record Skipping(long chunk, int distance) {
+		}
+
+		List<Skipping> chunks = new ArrayList<>();
 
 		for (long packed : LOADED.getOrDefault(level, Set.of())) {
 			skipped.merge(packed, ticks < last ? -1 : last, Math::min);
-			chunks.add(ChunkPos.unpack(packed));
+			ChunkPos pos = ChunkPos.unpack(packed);
+			int distance = Integer.MAX_VALUE;
+
+			for (ServerPlayer player : level.players()) {
+				distance = Math.min(distance, Math.max(Math.abs(pos.x() - player.chunkPosition().x()), Math.abs(pos.z() - player.chunkPosition().z())));
+			}
+
+			chunks.add(new Skipping(packed, distance));
 		}
 
-		chunks.sort(Comparator.comparingInt(pos -> level.players().stream()
-			.mapToInt(player -> Math.max(Math.abs(pos.x() - player.chunkPosition().x()), Math.abs(pos.z() - player.chunkPosition().z())))
-			.min().orElse(0)));
+		// Worked out before: a full server has tens of thousands of chunks to sort.
+		chunks.sort(Comparator.comparingInt(Skipping::distance));
 		LinkedHashSet<Long> waiting = WAITING.computeIfAbsent(level, key -> new LinkedHashSet<>());
 		waiting.clear();
-		chunks.forEach(pos -> waiting.add(pos.pack()));
+		chunks.forEach(chunk -> waiting.add(chunk.chunk));
+	}
+
+	/**
+	 * Loaded chunks the walk does not get to, because they are too far from everybody: one can see them, and they must not
+	 * stay in the season they were loaded in.
+	 */
+	private static void farAway(ServerLevel level, long ticks, YearwheelConfig config) {
+		List<LevelChunk> looks = new ArrayList<>();
+
+		for (long packed : LOADED.getOrDefault(level, Set.of())) {
+			ChunkPos pos = ChunkPos.unpack(packed);
+			LevelChunk chunk = level.getChunkSource().getChunkNow(pos.x(), pos.z());
+
+			if (chunk == null) {
+				continue;
+			}
+
+			if (behind(level, chunk, ticks)) {
+				if (surrounded(level, pos) != null) {
+					WAITING.computeIfAbsent(level, key -> new LinkedHashSet<>()).add(packed);
+				}
+			} else if (looks.size() < FAR_LOOKS && Math.abs(ticks - chunk.getAttached(ChunkRecords.LAST_SEEN)) > NOTE_TICKS
+				&& level.shouldTickBlocksAt(packed) && surrounded(level, pos) != null) {
+				looks.add(chunk);
+			}
+		}
+
+		// Weather and random ticks have been there all the time, only the plants have to follow the date.
+		for (LevelChunk chunk : looks) {
+			LeafLitterService.update(level, chunk, ticks, config);
+			WildPlants.update(level, chunk, ticks, pos -> CatchUp.mean(level, pos, ticks, config), config);
+			chunk.setAttached(ChunkRecords.LAST_SEEN, ticks);
+		}
 	}
 
 	/** One chunk around every player per tick, in turn. */

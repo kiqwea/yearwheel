@@ -212,7 +212,7 @@ public final class Waters {
 	/** Puts water back where it has dried, if nothing else is there by now. */
 	private static void fill(ServerLevel level, LevelChunk chunk, BlockPos pos) {
 		// Somebody has built over the dry bed: no water in their cellar, not even when the mod is taken away.
-		if (chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX() & 15, pos.getZ() & 15) >= pos.getY()) {
+		if (builtOver(chunk, pos)) {
 			return;
 		}
 
@@ -228,6 +228,19 @@ public final class Waters {
 		if ((state.isAir() || state.is(Blocks.WATER)) && !level.getBlockState(pos.below()).isAir()) {
 			ChunkRecords.setWeather(level, pos, Blocks.WATER.defaultBlockState());
 		}
+	}
+
+	/** Whether something is in a place or above it. What flows there from the rest of the water does not count. */
+	private static boolean builtOver(LevelChunk chunk, BlockPos pos) {
+		for (int y = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX() & 15, pos.getZ() & 15); y >= pos.getY(); y--) {
+			BlockState state = chunk.getBlockState(pos.atY(y));
+
+			if (!state.isAir() && !state.is(Blocks.WATER)) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/** Fills the hollow around a cell, if it is small, open to the sky and does not leak. */
@@ -443,7 +456,7 @@ public final class Waters {
 
 			double layers = SeasonIce.isStillWater(chunk.getBlockState(water)) ? missed.apply(water).dried : 0;
 
-			if (layers <= 0 || SeasonIce.aboveMagma(level, water, config)) {
+			if (layers <= 0) {
 				continue;
 			}
 
@@ -452,7 +465,8 @@ public final class Waters {
 			body = body == 0 ? body(level, water) : body;
 			bodies.put(water.asLong(), body);
 
-			if (endless(level, body)) {
+			// Looking for magma is the costly part and comes last: most water that hangs together is a river or a sea.
+			if (endless(level, body) || SeasonIce.aboveMagma(level, water, config)) {
 				continue;
 			}
 

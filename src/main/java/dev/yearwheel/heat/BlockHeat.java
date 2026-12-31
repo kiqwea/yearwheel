@@ -20,7 +20,8 @@ import net.minecraft.world.phys.AABB;
 
 /**
  * What a block means to heat, in a few bits. Tags decide first; a block without one, also from another mod, goes by its
- * shape and by the note block sound of its material. Used on the server thread only.
+ * shape and by the note block sound of its material. A client asks
+ * as well, in single player at the same time as the server.
  */
 public final class BlockHeat {
 	private static final int MATERIAL = 31;
@@ -30,6 +31,8 @@ public final class BlockHeat {
 	private static final int ROOF = 256;
 	private static final int MAGMA_COLUMN = 512;
 	private static final int SMOKES = 1024;
+	/** Burning candles in a block, 0 to 4, in three bits. */
+	private static final int CANDLES = 11;
 	private static final int KNOWN = 0x4000;
 
 	private static final TagKey<Block> COPPER = tag("copper");
@@ -48,7 +51,7 @@ public final class BlockHeat {
 	private static final TagKey<Block> SMOKING = tag("smoking");
 	private static final TagKey<Block> SMELTS_TO_GLASS = TagKey.create(Registries.BLOCK, Identifier.withDefaultNamespace("smelts_to_glass"));
 
-	private static short[] codes = new short[0];
+	private static volatile short[] codes = new short[0];
 
 	private BlockHeat() {
 	}
@@ -65,15 +68,22 @@ public final class BlockHeat {
 			return HeatMaterial.AIR;
 		}
 
-		if (id >= codes.length) {
-			codes = java.util.Arrays.copyOf(codes, Math.max(id + 1, Block.BLOCK_STATE_REGISTRY.size()));
+		// The other side may put a new array in its place at any moment.
+		short[] known = codes;
+
+		if (id >= known.length) {
+			known = java.util.Arrays.copyOf(known, Math.max(id + 1, Block.BLOCK_STATE_REGISTRY.size()));
+			codes = known;
 		}
 
-		if (codes[id] == 0) {
-			codes[id] = (short) (compute(state) | KNOWN);
+		short code = known[id];
+
+		if (code == 0) {
+			code = (short) (compute(state) | KNOWN);
+			known[id] = code;
 		}
 
-		return codes[id];
+		return code;
 	}
 
 	static byte material(int code) {
@@ -82,6 +92,10 @@ public final class BlockHeat {
 
 	static boolean torch(int code) {
 		return (code & TORCH) != 0;
+	}
+
+	static int candles(int code) {
+		return code >> CANDLES & 7;
 	}
 
 	/** An open fire that warms what it sees. */
@@ -111,11 +125,15 @@ public final class BlockHeat {
 	/** Something a section is worth looking at for. Plain ice is not: a frozen ocean would be all sources. */
 	static boolean source(int code) {
 		byte material = material(code);
-		return HeatMaterial.isSource(material) && material != HeatMaterial.ICE || (code & (TORCH | FLAME | SMOKES)) != 0;
+		return HeatMaterial.isSource(material) && material != HeatMaterial.ICE || (code & (TORCH | FLAME | SMOKES | 7 << CANDLES)) != 0;
 	}
 
 	private static int compute(BlockState state) {
 		int code = basic(state);
+
+		if ((state.is(BlockTags.CANDLES) || state.is(BlockTags.CANDLE_CAKES)) && state.getValueOrElse(BlockStateProperties.LIT, false)) {
+			code |= Math.min(4, state.getValueOrElse(BlockStateProperties.CANDLES, 1)) << CANDLES;
+		}
 
 		if (state.is(SMELTS_TO_GLASS)) {
 			code |= SMELTS;

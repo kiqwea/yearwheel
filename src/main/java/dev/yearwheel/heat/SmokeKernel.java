@@ -127,7 +127,7 @@ public final class SmokeKernel {
 	}
 
 	static float full(byte draught, byte material) {
-		return draught == Draught.UP || material == HeatMaterial.OPEN_AIR ? DRAWN_FULL : 1;
+		return draught == Draught.UP || draught >= Draught.ASIDE || material == HeatMaterial.OPEN_AIR ? DRAWN_FULL : 1;
 	}
 
 	/** What a cell gets from the one above or below. A draught lets nothing sink. */
@@ -144,6 +144,19 @@ public final class SmokeKernel {
 		byte here = draught[cell];
 		byte there = draught[other];
 		float gap = old[other] - old[cell];
+
+		// In a pipe that goes aside smoke moves on to the next cell and never back.
+		if (here >= Draught.ASIDE || there >= Draught.ASIDE) {
+			boolean out = here >= Draught.ASIDE && cell + Draught.STEPS[here - Draught.ASIDE] == other;
+			boolean in = there >= Draught.ASIDE && other + Draught.STEPS[there - Draught.ASIDE] == cell;
+
+			if (out || in) {
+				return (in ? push * Math.max(0, Math.min(old[other], full(here, materials[cell]) - old[cell])) : 0)
+					- (out ? push * Math.max(0, Math.min(old[cell], full(there, materials[other]) - old[other])) : 0);
+			}
+
+			return 0;
+		}
 
 		if (here == there || here > Draught.UP && there > Draught.UP) {
 			return mixing * gap;

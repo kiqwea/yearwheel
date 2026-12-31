@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.UUID;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -26,6 +27,7 @@ public final class SmokeHarm {
 
 	public static void register() {
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> BREATHED.clear());
+		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> BREATHED.remove(handler.player.getUUID()));
 		ServerTickEvents.END_LEVEL_TICK.register(level -> {
 			HeatLevel heat = HeatField.of(level);
 

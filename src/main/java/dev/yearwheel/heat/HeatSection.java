@@ -24,7 +24,9 @@ final class HeatSection {
 	final IntArrayList sources = new IntArrayList();
 	/** Air next to a source: cell and source material in turn. */
 	final IntArrayList heated = new IntArrayList();
+	/** Torches and candles, and with each how many candles it is, 0 for a torch. */
 	final IntArrayList torches = new IntArrayList();
+	final IntArrayList candles = new IntArrayList();
 	final IntArrayList fires = new IntArrayList();
 	final IntArrayList sandAtLava = new IntArrayList();
 
@@ -57,6 +59,8 @@ final class HeatSection {
 	int ambientStep;
 
 	boolean blocksChanged = true;
+	/** Sides whose chunk was not loaded when the blocks were read, a bit each: they were taken for earth. */
+	int unseen;
 	boolean lightChanged;
 	boolean draughtChanged;
 	long lightTick = Long.MIN_VALUE / 2;

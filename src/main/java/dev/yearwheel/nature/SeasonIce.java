@@ -107,7 +107,8 @@ public final class SeasonIce {
 				thaw(level, chunk, pos);
 			}
 		} else if (temperature < config.ice.freezeBelow && state.is(Blocks.BRITTLE_ICE)
-			&& day(calendarTicks) - record.day() >= config.ice.thinDays) {
+			// After the date was set back, the day it froze is still to come: it has been there for long.
+			&& (record.day() > day(calendarTicks) || day(calendarTicks) - record.day() >= config.ice.thinDays)) {
 			ChunkRecords.setWeather(level, pos, Blocks.ICE.defaultBlockState());
 		}
 	}

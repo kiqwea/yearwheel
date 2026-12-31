@@ -183,11 +183,13 @@ public final class HeatViews {
 				tenths[i] = (short) Math.round(lava[cell] * 10);
 			}
 		} else if (heat != null) {
+			// Cells go x, then z, then y, the same here as in the payload.
+			double[] closed = ClosedAir.warmth(level, corner, 2 * HeatViewPayload.RADIUS + 1, 2 * HeatViewPayload.HEIGHT + 1);
 			BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
 
 			for (int i = 0; i < tenths.length; i++) {
 				HeatViewPayload.position(corner, i, cursor);
-				tenths[i] = (short) Math.clamp(Math.round((heat.offset(cursor) + ClosedAir.warmth(level, cursor)) * 10), Short.MIN_VALUE, Short.MAX_VALUE);
+				tenths[i] = (short) Math.clamp(Math.round((heat.offset(cursor) + closed[i]) * 10), Short.MIN_VALUE, Short.MAX_VALUE);
 			}
 		}
 

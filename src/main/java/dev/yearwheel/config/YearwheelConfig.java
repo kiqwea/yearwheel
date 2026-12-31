@@ -534,6 +534,8 @@ public final class YearwheelConfig {
 
 		/** Distance in blocks to the degrees a torch or an open fire adds to the air it shines on. */
 		public List<double[]> torchlight = List.of(point(0, 8), point(1, 8), point(2, 3), point(3, 0));
+		/** The same for a single burning candle. Every other candle in the block adds half as much again. */
+		public List<double[]> candlelight = List.of(point(0, 1), point(1, 1), point(2, 0));
 		public List<double[]> firelight = List.of(point(0, 45), point(1, 36), point(2, 24), point(3, 14), point(4, 7), point(5, 3), point(6, 0));
 		/** They never make air warmer than this. */
 		public double torchLimit = 15;

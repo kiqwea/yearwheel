@@ -39,12 +39,23 @@ public final class ConfigIO {
 
 			String json = Files.readString(file, StandardCharsets.UTF_8);
 			String updated = update(json);
-			YearwheelConfig config = parse(updated);
+			YearwheelConfig config;
+
+			try {
+				config = parse(updated);
+			} catch (JsonParseException | IllegalArgumentException e) {
+				return parseWhatIsRight(file, updated, e);
+			}
 
 			// Version 1 wrote down every number. With the new ones added its owner can find and change them.
 			if (!updated.equals(json)) {
-				Files.writeString(file.resolveSibling(file.getFileName() + ".v1"), json, StandardCharsets.UTF_8);
-				Files.writeString(file, GSON.toJson(config), StandardCharsets.UTF_8);
+				try {
+					Files.writeString(file.resolveSibling(file.getFileName() + ".v1"), json, StandardCharsets.UTF_8);
+					Files.writeString(file, GSON.toJson(config), StandardCharsets.UTF_8);
+				} catch (IOException e) {
+					// What it says still counts, even if nobody may write to it.
+					LOGGER.warn("Cannot add the new settings to {}", file, e);
+				}
 			}
 
 			return config;
@@ -52,6 +63,29 @@ public final class ConfigIO {
 			LOGGER.error("Cannot use {}, running with the default config", file, e);
 			return new YearwheelConfig();
 		}
+	}
+
+	/** One wrong number must not throw away the rest: the sections without a mistake count, the others get their defaults. */
+	private static YearwheelConfig parseWhatIsRight(Path file, String json, RuntimeException reason) {
+		// Not even JSON: nothing in it can be told apart.
+		if (!(JsonParser.parseString(json) instanceof JsonObject root)) {
+			throw reason;
+		}
+
+		JsonObject right = new JsonObject();
+
+		for (String name : root.keySet()) {
+			right.add(name, root.get(name));
+
+			try {
+				parse(right.toString());
+			} catch (JsonParseException | IllegalArgumentException e) {
+				right.remove(name);
+				LOGGER.error("Cannot use \"{}\" of {}, running with the defaults there: {}", name, file, e.getMessage());
+			}
+		}
+
+		return parse(right.toString());
 	}
 
 	/**
@@ -181,7 +215,12 @@ public final class ConfigIO {
 		require(heat.stepTicks >= 1 && heat.radiusChunks >= 0 && heat.radiusChunks <= 8 && heat.radiusSections >= 0 && heat.radiusSections <= 8,
 			"heat needs stepTicks of at least 1 and radii of 0..8");
 		require(heat.budgetMs > 0 && heat.hardLimitMs >= heat.budgetMs, "heat needs 0 < budgetMs <= hardLimitMs");
-		require(heat.copper >= 0 && heat.copper <= 1, "copper must be 0..1");
+		for (double copper : new double[]{heat.copper, heat.exposedCopper, heat.weatheredCopper, heat.oxidizedCopper}) {
+			require(copper >= 0 && copper <= 1, "copper, exposedCopper, weatheredCopper and oxidizedCopper must be 0..1");
+		}
+
+		require(heat.waterMixing >= 0 && heat.waterMixing <= 0.16 && heat.poolToAir >= 0 && heat.poolToAir <= 0.16 && heat.poolCapacity >= 1,
+			"waterMixing and poolToAir must be 0..0.16 and poolCapacity at least 1");
 
 		// Six neighbours together must not take more than there is, or the field would swing out of control.
 		for (double rate : new double[]{heat.metal, heat.stone, heat.water, heat.earth, heat.glass, heat.wood, heat.insulator, heat.airToSolid}) {
@@ -196,15 +235,16 @@ public final class ConfigIO {
 		}
 
 		for (YearwheelConfig.HeatSource source : new YearwheelConfig.HeatSource[]{
-			heat.lava, heat.fire, heat.campfire, heat.furnace, heat.magma, heat.portal, heat.ice, heat.packedIce, heat.blueIce}) {
+			heat.lava, heat.fire, heat.campfire, heat.furnace, heat.magma, heat.spring, heat.portal, heat.ice, heat.packedIce, heat.blueIce}) {
 			require(source != null && source.toAir >= 0 && source.toAir <= 1 && source.toSolid >= 0 && source.toSolid <= 0.16,
 				"heat sources need toAir of 0..1 and toSolid of 0..0.16");
 		}
 
 		require(heat.windReach >= 1 && heat.windReach <= 16 && heat.bodyHeat >= 0 && heat.bodyHeatMost >= 0, "windReach must be 1..16 and bodyHeat not negative");
 		curve(heat.torchlight, "torchlight");
+		curve(heat.candlelight, "candlelight");
 		curve(heat.firelight, "firelight");
-		require(Math.max(heat.torchlight.getLast()[0], heat.firelight.getLast()[0]) <= 16, "torchlight and firelight reach 16 blocks at most");
+		require(Math.max(heat.candlelight.getLast()[0], Math.max(heat.torchlight.getLast()[0], heat.firelight.getLast()[0])) <= 16, "torchlight, candlelight and firelight reach 16 blocks at most");
 		require(heat.liftLimit > 0 && heat.glowFull > heat.glowAbove, "liftLimit must be positive and glowFull above glowAbove");
 
 		YearwheelConfig.Smoke smoke = heat.smoke;
@@ -236,6 +276,8 @@ public final class ConfigIO {
 		visuals.leafColors.forEach((species, points) -> colors(points, "leafColors." + species));
 
 		YearwheelConfig.Atmosphere air = visuals.atmosphere;
+		require(air.springMistDistance > 0 && air.autumnMistDistance > 0 && air.winterHazeDistance > 0 && air.heatHazeDistance > 0,
+			"springMistDistance, autumnMistDistance, winterHazeDistance and heatHazeDistance must be positive");
 		curve(air.winterSky, "winterSky");
 		curve(air.summerSky, "summerSky");
 		curve(air.autumnSky, "autumnSky");

@@ -1,5 +1,6 @@
 package dev.yearwheel.body;
 
+import dev.yearwheel.SidedSeason;
 import dev.yearwheel.Yearwheel;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
@@ -55,7 +56,8 @@ public final class Lining {
 	 * @return whether the click was used up
 	 */
 	public static boolean click(ItemStack armor, ItemStack held, Slot slot, ClickAction action, Player player, SlotAccess carried) {
-		if (action != ClickAction.SECONDARY || armor.getCount() != 1) {
+		// A server without the mod does not know what a lining is and throws out whoever tells it about one.
+		if (action != ClickAction.SECONDARY || armor.getCount() != 1 || SidedSeason.ticks(player.level()) < 0) {
 			return false;
 		}
 

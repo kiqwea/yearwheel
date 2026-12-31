@@ -63,7 +63,7 @@ Snow piles up layer by layer and melts without leaving water. After a blizzard i
 
 Campfires, furnaces and lava warm the air and the walls around them. Hot air rises, so it gets warm under the ceiling before it does at the floor. Wood and wool hold the heat, copper carries it, an open door lets in a draught, and frost grows on cold windows. Red-hot blocks glow and burn.
 
-Thick smoke in a closed room is dangerous, so a campfire indoors needs a way out for it. A 1×1 shaft or a hole in the roof is enough, and the chimney warms the rooms it passes.
+Thick smoke in a closed room is dangerous, so a campfire indoors needs a way out for it. A 1×1 shaft or a hole in the roof is enough. The chimney may run up to three blocks sideways, it does not chill the house, and it warms the rooms it passes.
 
 ### The player and warm linings
 
@@ -188,7 +188,7 @@ Wind, dunes, sandstorms and severe storms, drying water, water roofs, fire in a 
 
 - **Lining:** in the inventory, pick up a leather piece and right-click armor of the same kind with it. Right-click with an empty cursor to take it out again.
 - **Thermometer:** glass, redstone and a copper ingot in a column, top to bottom.
-- Torches only warm the spot next to them. They will not heat a house.
+- Torches only warm the spot next to them. Burning candles give a little warmth, several candles slightly more. Neither will heat a room.
 - Copper without wax turns green over time and carries less heat. A double window holds heat better than a single one.
 - For a warm floor, use copper or a passage with hot air from a campfire.
 - One furnace needs no chimney, several do. Put a campfire right under its chimney: a 1×1 shaft is enough for one, two or more need a wider one.

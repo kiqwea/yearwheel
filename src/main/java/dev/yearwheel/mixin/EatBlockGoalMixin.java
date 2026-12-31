@@ -22,9 +22,10 @@ abstract class EatBlockGoalMixin {
 	@Final
 	private Mob mob;
 
-	@Inject(method = "canUse", at = @At("HEAD"), cancellable = true)
+	@Inject(method = "canUse", at = @At("RETURN"), cancellable = true)
 	private void yearwheel$noGrassInWinter(CallbackInfoReturnable<Boolean> result) {
-		if (Yearwheel.config().mobs.enabled && this.mob.level() instanceof ServerLevel level) {
+		// Asked for every sheep all the time, and nearly always the game itself says no.
+		if (result.getReturnValueZ() && Yearwheel.config().mobs.enabled && this.mob.level() instanceof ServerLevel level) {
 			BlockPos pos = this.mob.blockPosition();
 
 			if (level.getBlockState(pos).is(Blocks.SNOW) || level.getBlockState(pos.below()).is(Blocks.SNOW_BLOCK)

@@ -45,4 +45,17 @@ class ConfigUpdateTest {
 		assertTrue(ConfigIO.load(file).climate.biomes.containsKey("minecraft:ice_caves"), "entries of a list got lost");
 		assertFalse(Files.readString(file).contains("savannaWetSeason"));
 	}
+
+	@Test
+	void aFileNobodyMayWriteToStillCounts(@TempDir Path folder) throws IOException {
+		Path file = folder.resolve("yearwheel.json");
+		Files.writeString(file, "{\"calendar\": {\"seasonLengthDays\": 20}}");
+		assertTrue(file.toFile().setReadOnly());
+
+		try {
+			assertEquals(20, ConfigIO.load(file).calendar.seasonLengthDays);
+		} finally {
+			file.toFile().setWritable(true);
+		}
+	}
 }
