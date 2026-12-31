@@ -1,0 +1,11 @@
+{
+	"values": [
+		"#minecraft:planks",
+		"#minecraft:wooden_slabs",
+		"#minecraft:wooden_trapdoors",
+		"#minecraft:leaves",
+		"#minecraft:wool",
+		"#yearwheel:heat/glass",
+		"minecraft:bamboo_mosaic"
+	]
+}

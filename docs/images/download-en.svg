@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="380" height="92" viewBox="0 0 380 92" role="img" aria-label="Download the mod. latest version, one .jar file">
+<clipPath id="c"><rect width="380" height="92" rx="12"/></clipPath>
+<g clip-path="url(#c)"><rect width="380" height="92" fill="#2f6b34"/><rect x="0" y="84" width="95" height="8" fill="#7cc05a"/><rect x="95" y="84" width="95" height="8" fill="#3f9b3f"/><rect x="190" y="84" width="95" height="8" fill="#e08a2c"/><rect x="285" y="84" width="95" height="8" fill="#a9d4f2"/></g>
+<rect x="1" y="1" width="378" height="90" rx="11" fill="none" stroke="#1f4a24" stroke-width="2"/>
+<path transform="translate(47.6 42) scale(1.27273)" d="M-3 -12h6v10h7l-10 11l-10 -11h7z M-12 11h24v4h-24z" fill="#ffffff"/>
+<g font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" fill="#ffffff" text-anchor="middle">
+<text x="217.8" y="44.24" font-size="28" font-weight="700">Download the mod</text>
+<text x="217.8" y="68.6" font-size="15.12">latest version, one .jar file</text>
+</g>
+</svg>

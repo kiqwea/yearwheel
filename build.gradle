@@ -1,0 +1,221 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+repositories {
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = 'Modrinth'
+				url = 'https://api.modrinth.com/maven'
+			}
+		}
+		filter {
+			includeGroup 'maven.modrinth'
+		}
+	}
+}
+
+loom {
+	splitEnvironmentSourceSets()
+
+	mods {
+		"yearwheel" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+}
+
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "yearwheel-test"
+		enableGameTests = true
+		enableClientGameTests = true
+		eula = true
+	}
+}
+
+// Compatibility matrix: -Pcompat=sodium,lithium,ferrite  -Pbackend=vulkan|opengl
+def compat = (findProperty('compat') ?: '').toString().split(',').findAll { it }
+def backend = (findProperty('backend') ?: 'vulkan').toString()
+def compatName = compat ? compat.join('+') : 'vanilla'
+// Every combination has its own folder, so several of them can run at the same time.
+// -Pscene=row|forest|smooth|calendar|glow|heat|extras|body|frost|skip|load runs one part of the client tests, so the parts can also run side by side.
+def scene = (findProperty('scene') ?: '').toString()
+def clientTestDir = "build/clientGameTest/${backend}-${compatName}${scene ? '-' + scene : ''}"
+
+def cleanClientTestDir = tasks.register('cleanClientTestDir', Delete) {
+	delete clientTestDir
+}
+def acceptClientTestEula = tasks.register('acceptClientTestEula', WriteProperties) {
+	dependsOn cleanClientTestDir
+	mustRunAfter 'deleteGameTestRunDir'
+	destinationFile = file("${clientTestDir}/eula.txt")
+	property 'eula', 'true'
+}
+// Test games run next to whoever works at this computer: they make no sound. Only their own folder is written.
+def muteClientTest = tasks.register('muteClientTest') {
+	dependsOn cleanClientTestDir
+	// Loom clears the same folder; afterwards, or the game starts with sound.
+	mustRunAfter 'deleteGameTestRunDir'
+	// Taken here: the configuration cache does not let the action reach back into this script.
+	def options = file("${clientTestDir}/options.txt")
+	doLast {
+		options.parentFile.mkdirs()
+		options.text = 'soundCategory_master:0.0\n'
+	}
+}
+tasks.matching { it.name == 'runClientGameTest' }.configureEach {
+	dependsOn acceptClientTestEula, muteClientTest
+}
+
+loom.runs.configureEach { run ->
+	if (run.name == 'clientGameTest') {
+		run.runDir clientTestDir
+		run.programArgs '--graphicsBackend', backend.toUpperCase()
+		run.vmArg "-Dyearwheel.test.backend=${backend}"
+		run.vmArg "-Dyearwheel.test.compat=${compatName}"
+		run.vmArg "-Dyearwheel.test.scene=${scene}"
+		// -Pshow=true opens the window for somebody who wants to watch, and stays longer on every picture.
+		run.vmArg "-Dyearwheel.test.show=${findProperty('show') ?: false}"
+		// Small and plain pictures of the showcase, to try a scene out.
+		run.vmArg "-Dyearwheel.test.draft=${findProperty('draft') ?: false}"
+		// The short film: -Ptake=03,08 shoots only these takes. The frames stay in build/film, no other run deletes them.
+		run.vmArg "-Dyearwheel.test.take=${findProperty('take') ?: ''}"
+		run.vmArg "-Dyearwheel.test.film=${file('build/film').absolutePath}"
+		// As big as the pictures: the HUD is laid out for the window, in a smaller one it sits in a corner of them.
+		run.programArgs '--width', '1280', '--height', '720'
+		if (scene == 'showcase-film') {
+			// The name decides how the player looks, and it should be the same person in every take.
+			run.programArgs '--username', 'Settler'
+		}
+		run.vmArg "-Dyearwheel.test.look=${findProperty('look') ?: false}"
+	}
+}
+
+configurations {
+	productionRuntimeMods {
+		transitive = false
+	}
+}
+
+// The same tests against the packaged jar in a normal, non-development game: gradlew runProductionClientTest
+def gametestJar = tasks.register('gametestJar', Jar) {
+	archiveClassifier = 'gametest'
+	from sourceSets.gametest.output
+}
+tasks.register('runProductionClientTest', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+	mods.from configurations.productionRuntimeMods, gametestJar
+	runDir = file("build/clientGameTest/production-${backend}-${compatName}")
+	def options = file("build/clientGameTest/production-${backend}-${compatName}/options.txt")
+	doFirst {
+		options.parentFile.mkdirs()
+		options.text = 'soundCategory_master:0.0\n'
+	}
+	jvmArgs.add '-Dfabric.client.gametest'
+	jvmArgs.add "-Dyearwheel.test.backend=${backend}"
+	jvmArgs.add "-Dyearwheel.test.compat=${compatName}"
+	jvmArgs.add '-Dyearwheel.test.skipServer=true'
+	jvmArgs.add "-Dyearwheel.test.scene=${scene}"
+	jvmArgs.add "-Dyearwheel.test.show=${findProperty('show') ?: false}"
+	programArgs.addAll '--graphicsBackend', backend.toUpperCase()
+}
+
+// A whole year on a server with two players: python tools/run_year.py. The server listens to this computer only.
+tasks.register('runYearServer', net.fabricmc.loom.task.prod.ServerProductionRunTask) {
+	mods.from configurations.productionRuntimeMods
+	installerVersion = project.installer_version
+	runDir = file('build/year/server')
+	jvmArgs.add '-Xmx2G'
+	programArgs.add 'nogui'
+}
+['Ann', 'Ben'].each { guest ->
+	tasks.register("runGuest${guest}", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+		mods.from configurations.productionRuntimeMods, gametestJar
+		runDir = file("build/year/${guest}")
+		def options = file("build/year/${guest}/options.txt")
+		doFirst {
+			options.parentFile.mkdirs()
+			options.text = 'soundCategory_master:0.0\npauseOnLostFocus:false\nskipMultiplayerWarning:true\njoinedFirstServer:true\nonboardAccessibility:false\nmaxFps:20\nrenderDistance:6\n'
+		}
+		jvmArgs.addAll '-Xmx1500M', '-Dyearwheel.test.guest=true'
+		programArgs.addAll '--username', guest, '--quickPlayMultiplayer', '127.0.0.1:25599'
+	}
+}
+
+// The jar next to the mods of somebody's own game, in a copy of its folder: -PwithMods=<folder of jars, without Fabric API>.
+// build/withModsBase holds what the game starts with: options without sound and a world named "visit". The client test framework does not get along with some mods, so this is a guest.
+tasks.register('runWithMods', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+	mods.from configurations.productionRuntimeMods.filter { !it.name.contains('gametest') }, gametestJar
+	if (findProperty('withMods')) {
+		mods.from fileTree(findProperty('withMods').toString()) { include '*.jar' }
+	}
+	runDir = file('build/withMods')
+	def base = file('build/withModsBase')
+	def target = file('build/withMods')
+	// Gradle empties the folder first, so the copy is made here.
+	doFirst {
+		base.eachFileRecurse(groovy.io.FileType.FILES) { from ->
+			def to = new File(target, base.toPath().relativize(from.toPath()).toString())
+			to.parentFile.mkdirs()
+			to.bytes = from.bytes
+		}
+	}
+	jvmArgs.addAll '-Dyearwheel.test.guest=true', '-Dyearwheel.test.guestTicks=1200'
+	programArgs.addAll '--username', 'Guest', '--quickPlaySingleplayer', 'visit'
+}
+
+dependencies {
+	productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	productionRuntimeMods fabricApi.module('fabric-client-gametest-api-v1', project.fabric_api_version)
+
+	compat.each { name ->
+		def (artifact, version) = [
+			sodium : ['sodium', project.sodium_version],
+			lithium: ['lithium', project.lithium_version],
+			ferrite: ['ferrite-core', project.ferrite_version],
+		][name]
+		runtimeOnly "maven.modrinth:${artifact}:${version}"
+		productionRuntimeMods "maven.modrinth:${artifact}:${version}"
+	}
+
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// Plain unit tests for the formulas that need no world: src/test
+	testImplementation platform("org.junit:junit-bom:${project.junit_version}")
+	testImplementation "org.junit.jupiter:junit-jupiter"
+	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+tasks.withType(Test).configureEach {
+	useJUnitPlatform()
+}
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
+}
+
+tasks.named('jar') {
+	from 'LICENSE'
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+	it.options.encoding = 'UTF-8'
+}
+
+java {
+	withSourcesJar()
+
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}

@@ -1,0 +1,1093 @@
+{
+  "calendar": {
+    "seasonLengthDays": 12,
+    "randomStart": true,
+    "startSeason": 0,
+    "startDay": 4
+  },
+  "dayLength": {
+    "enabled": true,
+    "midsummerDayMinutes": 13.0,
+    "midwinterDayMinutes": 7.0
+  },
+  "climate": {
+    "biomeBase": [
+      [
+        0.0,
+        -8.0
+      ],
+      [
+        0.25,
+        6.0
+      ],
+      [
+        0.5,
+        9.0
+      ],
+      [
+        0.7,
+        12.0
+      ],
+      [
+        0.8,
+        14.0
+      ],
+      [
+        0.95,
+        26.0
+      ],
+      [
+        2.0,
+        30.0
+      ]
+    ],
+    "seasonOffset": [
+      [
+        0.0,
+        -15.0
+      ],
+      [
+        0.25,
+        -5.0
+      ],
+      [
+        0.5,
+        0.0
+      ],
+      [
+        1.0,
+        8.0
+      ],
+      [
+        1.5,
+        14.0
+      ],
+      [
+        2.0,
+        9.0
+      ],
+      [
+        2.5,
+        -1.0
+      ],
+      [
+        3.0,
+        -14.0
+      ],
+      [
+        3.5,
+        -20.0
+      ]
+    ],
+    "defaultSeasonality": 1.0,
+    "defaultDailyAmplitude": 4.0,
+    "warmestTick": 8000,
+    "coldestTick": 22000,
+    "seaLevelLimit": 80.0,
+    "degreesPerBlockUp": 0.08,
+    "rain": -3.0,
+    "blizzard": -8.0,
+    "undergroundFadeStart": 3,
+    "undergroundFadeEnd": 10,
+    "caveTemperature": 12.0,
+    "deepStartY": -40,
+    "deepEndY": -64,
+    "deepTemperature": 20.0,
+    "netherTemperature": 100.0,
+    "endTemperature": 5.0,
+    "biomes": {
+      "#minecraft:is_savanna": {
+        "seasonality": 0.6
+      },
+      "#minecraft:is_badlands": {
+        "seasonality": 0.6,
+        "dailyAmplitude": 10.0
+      },
+      "#minecraft:is_jungle": {
+        "base": 28.0,
+        "seasonality": 0.1,
+        "dailyAmplitude": 2.0
+      },
+      "minecraft:desert": {
+        "seasonality": 0.6,
+        "dailyAmplitude": 10.0
+      },
+      "minecraft:mangrove_swamp": {
+        "base": 28.0,
+        "seasonality": 0.1,
+        "dailyAmplitude": 2.0
+      },
+      "minecraft:snowy_plains": {
+        "seasonality": 0.6
+      },
+      "minecraft:ice_spikes": {
+        "seasonality": 0.6
+      },
+      "minecraft:snowy_taiga": {
+        "seasonality": 0.6
+      },
+      "minecraft:snowy_beach": {
+        "seasonality": 0.6
+      },
+      "minecraft:snowy_slopes": {
+        "seasonality": 0.6
+      },
+      "minecraft:frozen_peaks": {
+        "seasonality": 0.6
+      },
+      "minecraft:jagged_peaks": {
+        "seasonality": 0.6
+      },
+      "minecraft:grove": {
+        "seasonality": 0.6
+      },
+      "minecraft:frozen_river": {
+        "seasonality": 0.6
+      },
+      "minecraft:frozen_ocean": {
+        "seasonality": 0.6
+      },
+      "minecraft:deep_frozen_ocean": {
+        "base": -8.0,
+        "seasonality": 0.6
+      },
+      "minecraft:warm_ocean": {
+        "base": 24.0
+      },
+      "minecraft:lukewarm_ocean": {
+        "base": 18.0
+      },
+      "minecraft:deep_lukewarm_ocean": {
+        "base": 18.0
+      },
+      "minecraft:ice_caves": {
+        "fixed": -8.0
+      }
+    }
+  },
+  "visuals": {
+    "stepTicks": 12000,
+    "redrawSectionsPerTick": 12,
+    "referenceBase": 14.0,
+    "seasonShiftPerDegree": 0.03,
+    "maxSeasonShift": 0.5,
+    "treeShift": 0.12,
+    "autumnByBase": [
+      [
+        20.0,
+        1.0
+      ],
+      [
+        26.0,
+        0.0
+      ]
+    ],
+    "bareness": [
+      [
+        0.2,
+        1.0
+      ],
+      [
+        0.5,
+        0.0
+      ],
+      [
+        2.6,
+        0.0
+      ],
+      [
+        2.95,
+        1.0
+      ]
+    ],
+    "leafFall": [
+      [
+        2.05,
+        0.0
+      ],
+      [
+        2.5,
+        1.0
+      ],
+      [
+        2.85,
+        1.0
+      ],
+      [
+        3.05,
+        0.0
+      ]
+    ],
+    "leafFallParticles": 12.0,
+    "placeLeafLitter": true,
+    "leafLitterRadiusChunks": 6,
+    "leafLitterCoverage": 0.6,
+    "leafLitter": [
+      [
+        2.2,
+        0.0
+      ],
+      [
+        2.9,
+        1.0
+      ],
+      [
+        3.4,
+        1.0
+      ],
+      [
+        3.9,
+        0.0
+      ]
+    ],
+    "leafColors": {
+      "oak": [
+        {
+          "at": 0.3,
+          "color": "#b2e862",
+          "strength": 0.8
+        },
+        {
+          "at": 0.8,
+          "color": "#84d44e",
+          "strength": 0.45
+        },
+        {
+          "at": 1.3,
+          "color": "#3f7f2a",
+          "strength": 0.3
+        },
+        {
+          "at": 2.0,
+          "color": "#3f7f2a",
+          "strength": 0.25
+        },
+        {
+          "at": 2.35,
+          "color": "#ffb82c",
+          "strength": 0.85
+        },
+        {
+          "at": 2.6,
+          "color": "#ff8a26",
+          "strength": 0.95
+        },
+        {
+          "at": 2.85,
+          "color": "#c4763c",
+          "strength": 0.95
+        }
+      ],
+      "dark_oak": [
+        {
+          "at": 0.3,
+          "color": "#8fc24e",
+          "strength": 0.7
+        },
+        {
+          "at": 0.8,
+          "color": "#5f9e3a",
+          "strength": 0.3
+        },
+        {
+          "at": 1.3,
+          "color": "#2f6420",
+          "strength": 0.35
+        },
+        {
+          "at": 2.0,
+          "color": "#2f6420",
+          "strength": 0.3
+        },
+        {
+          "at": 2.35,
+          "color": "#f08434",
+          "strength": 0.85
+        },
+        {
+          "at": 2.6,
+          "color": "#dc4c2c",
+          "strength": 0.95
+        },
+        {
+          "at": 2.85,
+          "color": "#9a563a",
+          "strength": 0.95
+        }
+      ],
+      "birch": [
+        {
+          "at": 0.3,
+          "color": "#c8f27a",
+          "strength": 0.85
+        },
+        {
+          "at": 0.8,
+          "color": "#a4e068",
+          "strength": 0.5
+        },
+        {
+          "at": 1.3,
+          "color": "#5f9440",
+          "strength": 0.3
+        },
+        {
+          "at": 2.0,
+          "color": "#6f9c40",
+          "strength": 0.3
+        },
+        {
+          "at": 2.35,
+          "color": "#ffd640",
+          "strength": 0.92
+        },
+        {
+          "at": 2.6,
+          "color": "#ffc030",
+          "strength": 0.95
+        },
+        {
+          "at": 2.85,
+          "color": "#d6a344",
+          "strength": 0.95
+        }
+      ],
+      "pale_oak": [
+        {
+          "at": 0.3,
+          "color": "#f0ffe0",
+          "strength": 1.0
+        },
+        {
+          "at": 1.0,
+          "color": "#ffffff",
+          "strength": 1.0
+        },
+        {
+          "at": 2.1,
+          "color": "#ffffff",
+          "strength": 1.0
+        },
+        {
+          "at": 2.6,
+          "color": "#e8d2b0",
+          "strength": 1.0
+        },
+        {
+          "at": 2.85,
+          "color": "#c8b094",
+          "strength": 1.0
+        }
+      ],
+      "cherry": [
+        {
+          "at": 0.3,
+          "color": "#ffffff",
+          "strength": 1.0
+        },
+        {
+          "at": 1.0,
+          "color": "#ffffff",
+          "strength": 1.0
+        },
+        {
+          "at": 1.4,
+          "color": "#f4e6e6",
+          "strength": 1.0
+        },
+        {
+          "at": 2.1,
+          "color": "#f4e6e6",
+          "strength": 1.0
+        },
+        {
+          "at": 2.45,
+          "color": "#ffb060",
+          "strength": 1.0
+        },
+        {
+          "at": 2.85,
+          "color": "#c87848",
+          "strength": 1.0
+        }
+      ]
+    },
+    "grassColors": [
+      {
+        "at": -8.0,
+        "color": "#bfa97f",
+        "strength": 0.9
+      },
+      {
+        "at": 0.0,
+        "color": "#b59457",
+        "strength": 0.88
+      },
+      {
+        "at": 4.0,
+        "color": "#bd9c50",
+        "strength": 0.75
+      },
+      {
+        "at": 9.0,
+        "color": "#c4a94e",
+        "strength": 0.5
+      },
+      {
+        "at": 14.5,
+        "color": "#c4a94e",
+        "strength": 0.0
+      },
+      {
+        "at": 24.5,
+        "color": "#c9b85a",
+        "strength": 0.0
+      },
+      {
+        "at": 28.0,
+        "color": "#d9c469",
+        "strength": 0.65
+      }
+    ],
+    "greenestGrass": 18.0,
+    "savannaGrassColors": [
+      {
+        "at": 0.4,
+        "color": "#c2a550",
+        "strength": 0.6
+      },
+      {
+        "at": 1.0,
+        "color": "#8db24a",
+        "strength": 0.5
+      },
+      {
+        "at": 1.9,
+        "color": "#8db24a",
+        "strength": 0.5
+      },
+      {
+        "at": 2.6,
+        "color": "#c2a550",
+        "strength": 0.6
+      },
+      {
+        "at": 3.5,
+        "color": "#c9a552",
+        "strength": 0.85
+      }
+    ],
+    "coldAdaptedBelow": 4.0,
+    "scorchBelowBase": 20.0,
+    "spruceFrost": [
+      [
+        -10.0,
+        0.6
+      ],
+      [
+        -2.0,
+        0.4
+      ],
+      [
+        3.0,
+        0.0
+      ]
+    ],
+    "breathBelow": 5.0,
+    "breathSeconds": 3.0,
+    "atmosphere": {
+      "enabled": true,
+      "winterSky": [
+        [
+          -4.0,
+          1.0
+        ],
+        [
+          8.0,
+          0.0
+        ]
+      ],
+      "summerSky": [
+        [
+          18.0,
+          0.0
+        ],
+        [
+          27.0,
+          1.0
+        ]
+      ],
+      "autumnSky": [
+        [
+          2.1,
+          0.0
+        ],
+        [
+          2.5,
+          1.0
+        ],
+        [
+          2.9,
+          1.0
+        ],
+        [
+          3.1,
+          0.0
+        ]
+      ],
+      "springMist": [
+        [
+          0.1,
+          0.0
+        ],
+        [
+          0.3,
+          1.0
+        ],
+        [
+          0.7,
+          1.0
+        ],
+        [
+          1.0,
+          0.0
+        ]
+      ],
+      "autumnMist": [
+        [
+          2.1,
+          0.0
+        ],
+        [
+          2.4,
+          1.0
+        ],
+        [
+          2.85,
+          1.0
+        ],
+        [
+          3.1,
+          0.0
+        ]
+      ],
+      "morning": [
+        [
+          0.0,
+          1.0
+        ],
+        [
+          1500.0,
+          1.0
+        ],
+        [
+          4000.0,
+          0.0
+        ],
+        [
+          20000.0,
+          0.0
+        ],
+        [
+          22500.0,
+          1.0
+        ]
+      ],
+      "lowMistByDay": [
+        [
+          0.0,
+          1.0
+        ],
+        [
+          3000.0,
+          1.0
+        ],
+        [
+          7000.0,
+          0.35
+        ],
+        [
+          10000.0,
+          0.4
+        ],
+        [
+          13000.0,
+          1.0
+        ]
+      ],
+      "lowMistByHeight": [
+        [
+          70.0,
+          1.0
+        ],
+        [
+          95.0,
+          0.0
+        ]
+      ],
+      "springMistDistance": 150.0,
+      "autumnMistDistance": 130.0,
+      "winterHazeDistance": 420.0,
+      "heatHazeDistance": 600.0,
+      "winterSkyColor": "#b4c4d6",
+      "winterFogColor": "#d5dde6",
+      "summerSkyColor": "#4f93f7",
+      "heatFogColor": "#e6e2cf",
+      "autumnSkyColor": "#9fb0c4",
+      "autumnFogColor": "#c9c6bd",
+      "springFogColor": "#dbe6e8",
+      "coldNightLight": "#6a9cff",
+      "fireflies": 0.012
+    },
+    "sounds": {
+      "enabled": true,
+      "springBirds": 0.006,
+      "summerInsects": 0.006,
+      "summerNightInsects": 0.01,
+      "autumnWind": 0.004,
+      "winterWind": 0.0035,
+      "snowVolume": 0.6
+    }
+  },
+  "weather": {
+    "enabled": true,
+    "spring": {
+      "minDry": 0.3,
+      "maxDry": 1.5,
+      "minRain": 0.15,
+      "maxRain": 0.4,
+      "stormChance": 0.15
+    },
+    "summer": {
+      "minDry": 2.0,
+      "maxDry": 4.0,
+      "minRain": 0.1,
+      "maxRain": 0.25,
+      "stormChance": 0.5
+    },
+    "autumn": {
+      "minDry": 0.5,
+      "maxDry": 2.0,
+      "minRain": 0.4,
+      "maxRain": 1.0,
+      "stormChance": 0.05
+    },
+    "winter": {
+      "minDry": 0.5,
+      "maxDry": 2.0,
+      "minRain": 0.3,
+      "maxRain": 0.7,
+      "stormChance": 0.3
+    },
+    "summerEveningStorm": 1.4,
+    "savannaWetSeason": true,
+    "blizzardSight": 55.0
+  },
+  "snow": {
+    "snowBelow": 0.0,
+    "secondsPerLayer": 300.0,
+    "blizzardSpeed": 3.0,
+    "maxGroundLayers": 5,
+    "stormLayers": 6,
+    "driftLayers": 12,
+    "driftSize": 7.0,
+    "driftFrom": 0.74,
+    "driftFull": 0.9,
+    "looseDays": 1.0,
+    "looseSink": 4,
+    "looseSinkBoots": 1,
+    "looseSlow": 0.3,
+    "looseSlowBoots": 0.05,
+    "treadChance": 0.25,
+    "treadLooseChance": 0.5,
+    "treadLeast": 1,
+    "maxRoofLayers": 8,
+    "maxLeafLayers": 1,
+    "roofAirWithin": 4,
+    "secondsPerMelt": 120.0,
+    "meltDoublesAt": 10.0,
+    "catchUpLayersPerDay": 0.8,
+    "catchUpMeltPerDegree": 0.6,
+    "catchUpLayersPerStorm": 4.0
+  },
+  "ice": {
+    "freezeBelow": -2.0,
+    "meltAbove": 0.0,
+    "magmaDepth": 48,
+    "magmaSpread": 2,
+    "thinFromShore": 3,
+    "thinDays": 2.0,
+    "thawChance": 0.5,
+    "secondsPerMelt": 240.0,
+    "meltDoublesAt": 10.0,
+    "packedLasts": 9.0,
+    "blueLasts": 81.0,
+    "everlastingBelowBase": 2.0
+  },
+  "plants": {
+    "crops": {
+      "minecraft:wheat": {
+        "minGrow": 5.0,
+        "bestFrom": 12.0,
+        "bestTo": 24.0,
+        "diesBelow": 0.0
+      },
+      "minecraft:carrots": {
+        "minGrow": 3.0,
+        "bestFrom": 8.0,
+        "bestTo": 20.0,
+        "diesBelow": -3.0
+      },
+      "minecraft:potatoes": {
+        "minGrow": 3.0,
+        "bestFrom": 8.0,
+        "bestTo": 20.0,
+        "diesBelow": -3.0
+      },
+      "minecraft:beetroots": {
+        "minGrow": 3.0,
+        "bestFrom": 8.0,
+        "bestTo": 20.0,
+        "diesBelow": -3.0
+      },
+      "minecraft:pumpkin_stem": {
+        "minGrow": 12.0,
+        "bestFrom": 22.0,
+        "bestTo": 34.0,
+        "diesBelow": 2.0
+      },
+      "minecraft:melon_stem": {
+        "minGrow": 12.0,
+        "bestFrom": 22.0,
+        "bestTo": 34.0,
+        "diesBelow": 2.0
+      },
+      "minecraft:attached_pumpkin_stem": {
+        "minGrow": 12.0,
+        "bestFrom": 22.0,
+        "bestTo": 34.0,
+        "diesBelow": 2.0
+      },
+      "minecraft:attached_melon_stem": {
+        "minGrow": 12.0,
+        "bestFrom": 22.0,
+        "bestTo": 34.0,
+        "diesBelow": 2.0
+      },
+      "minecraft:torchflower_crop": {
+        "minGrow": 10.0,
+        "bestFrom": 18.0,
+        "bestTo": 30.0,
+        "diesBelow": 2.0
+      },
+      "minecraft:pitcher_crop": {
+        "minGrow": 10.0,
+        "bestFrom": 18.0,
+        "bestTo": 30.0,
+        "diesBelow": 2.0
+      }
+    },
+    "halfGrowthWithin": 3.0,
+    "bestGrowthFactor": 1.5,
+    "hotAbove": 38.0,
+    "scorchAbove": 42.0,
+    "scorchChance": 0.1,
+    "frostChance": [
+      0.05,
+      0.1,
+      0.25
+    ],
+    "frostWarning": 3.0,
+    "deadCropSeedChance": 0.5,
+    "grassDriesBelow": 1.0,
+    "flowersFadeBelow": 0.0,
+    "grassVanishBelow": -3.0,
+    "regrowAbove": 8.0,
+    "hardyBelowBase": 4.0,
+    "noSpreadBelow": 5.0,
+    "dormantBelow": 5.0,
+    "springSaplingBoost": 1.5,
+    "appleBoost": 4.0,
+    "petalCoverage": 0.012,
+    "mushroomCoverage": 0.006,
+    "springBiteSpeed": 1.2,
+    "iceHoleBiteSpeed": 0.7
+  },
+  "heat": {
+    "enabled": true,
+    "stepTicks": 5,
+    "radiusChunks": 3,
+    "radiusSections": 2,
+    "maxSections": 700,
+    "budgetMs": 2.0,
+    "hardLimitMs": 5.0,
+    "settleSeconds": 300,
+    "spreadAbove": 0.5,
+    "copper": 0.47,
+    "exposedCopper": 0.36,
+    "weatheredCopper": 0.25,
+    "oxidizedCopper": 0.16,
+    "metal": 0.15,
+    "stone": 0.1,
+    "water": 0.05,
+    "earth": 0.03,
+    "glass": 0.005,
+    "wood": 0.012,
+    "insulator": 0.004,
+    "contact": 0.2,
+    "airToSolid": 0.004,
+    "airToGlass": 0.01,
+    "airMixing": 0.1,
+    "draught": 0.04,
+    "draughtReach": 5,
+    "airDown": 0.003,
+    "lift": 5.0,
+    "liftShare": 0.35,
+    "liftLimit": 40.0,
+    "airLoss": 5.0E-4,
+    "openAirLoss": 0.12,
+    "waterLoss": 0.02,
+    "solidLoss": 2.0E-4,
+    "windReach": 8,
+    "bodyHeat": 0.12,
+    "bodyHeatMost": 6.0,
+    "poolBlocks": 64,
+    "poolCapacity": 60.0,
+    "poolToAir": 0.03,
+    "waterMixing": 0.12,
+    "boiling": 95.0,
+    "springDepth": 8,
+    "lava": {
+      "temperature": 1100.0,
+      "air": 200.0,
+      "toAir": 0.15,
+      "toSolid": 0.09
+    },
+    "fire": {
+      "temperature": 600.0,
+      "air": 50.0,
+      "toAir": 0.2,
+      "toSolid": 0.09
+    },
+    "campfire": {
+      "temperature": 400.0,
+      "air": 45.0,
+      "toAir": 0.2,
+      "toSolid": 0.09
+    },
+    "furnace": {
+      "temperature": 250.0,
+      "air": 48.0,
+      "toAir": 0.2,
+      "toSolid": 0.09
+    },
+    "magma": {
+      "temperature": 200.0,
+      "air": 45.0,
+      "toAir": 0.1,
+      "toSolid": 0.09
+    },
+    "spring": {
+      "temperature": 40.0,
+      "air": 20.0,
+      "toAir": 0.05,
+      "toSolid": 0.05
+    },
+    "ice": {
+      "temperature": -5.0,
+      "air": -5.0,
+      "toAir": 0.05,
+      "toSolid": 0.02
+    },
+    "packedIce": {
+      "temperature": -10.0,
+      "air": -10.0,
+      "toAir": 0.05,
+      "toSolid": 0.02
+    },
+    "blueIce": {
+      "temperature": -20.0,
+      "air": -20.0,
+      "toAir": 0.05,
+      "toSolid": 0.02
+    },
+    "torchlight": [
+      [
+        0.0,
+        8.0
+      ],
+      [
+        1.0,
+        8.0
+      ],
+      [
+        2.0,
+        3.0
+      ],
+      [
+        3.0,
+        0.0
+      ]
+    ],
+    "firelight": [
+      [
+        0.0,
+        45.0
+      ],
+      [
+        1.0,
+        36.0
+      ],
+      [
+        2.0,
+        24.0
+      ],
+      [
+        3.0,
+        14.0
+      ],
+      [
+        4.0,
+        7.0
+      ],
+      [
+        5.0,
+        3.0
+      ],
+      [
+        6.0,
+        0.0
+      ]
+    ],
+    "torchLimit": 15.0,
+    "fireLimit": 45.0,
+    "glowAbove": 400.0,
+    "glowFull": 700.0,
+    "burnDamage": 2.0,
+    "steamAbove": 28.0,
+    "steamBelow": 14.0,
+    "frostBelow": -1.0,
+    "frostInside": 3.0,
+    "frostFull": 12.0,
+    "sandToGlassSeconds": 120.0,
+    "shelterAbove": 5.0,
+    "smoke": {
+      "enabled": true,
+      "rise": 0.5,
+      "mixing": 0.22,
+      "down": 0.02,
+      "loss": 8.0E-4,
+      "openLoss": 0.3,
+      "campfire": 0.3,
+      "fire": 0.12,
+      "furnace": 0.05,
+      "haze": 0.35,
+      "hazeReach": 10,
+      "thickAt": 0.5,
+      "harmSeconds": 10.0,
+      "hurtSeconds": 3.0,
+      "damage": 1.0,
+      "pipeTemperature": 35.0,
+      "pipeRate": 0.05,
+      "pipeFrom": 0.1
+    }
+  },
+  "body": {
+    "enabled": true,
+    "comfortFrom": 10.0,
+    "comfortTo": 30.0,
+    "coldSlope": 6.0,
+    "hotSlope": 4.0,
+    "coldSeconds": 30.0,
+    "hotSeconds": 60.0,
+    "sourceSpeed": 3.0,
+    "sourceAbove": 5.0,
+    "sun": 5.0,
+    "sunHat": 2.0,
+    "torch": 3.0,
+    "helmet": 4.0,
+    "chestplate": 7.0,
+    "leggings": 5.0,
+    "boots": 4.0,
+    "wet": 8.0,
+    "coldFloor": 3.0,
+    "coldStoneShare": 0.7,
+    "bootsShare": 0.25,
+    "warmFloor": 2.0,
+    "drySeconds": 90.0,
+    "fireDries": 5.0,
+    "soakSeconds": 10.0,
+    "warmWater": 25.0,
+    "waterCools": 20.0,
+    "hotFood": 25.0,
+    "hotFoodDegrees": 6.0,
+    "hotFoodSeconds": 120.0,
+    "coldSleep": true,
+    "sleepFloor": -60.0,
+    "nether": 50.0,
+    "chilled": 40.0,
+    "freezing": 70.0,
+    "chilledSlow": 0.08,
+    "freezingSlow": 0.18,
+    "freezingHurtSeconds": 4.0,
+    "overheated": 40.0,
+    "scorching": 70.0,
+    "hotExhaustion": 1.5,
+    "scorchingHurtSeconds": 5.0,
+    "damage": 1.0,
+    "graceMinutes": 10.0,
+    "liftReach": 24,
+    "liftFrom": 5.0,
+    "liftFull": 40.0,
+    "lift": 0.07,
+    "iceSink": 0.01
+  },
+  "hud": {
+    "enabled": true,
+    "position": "top_left",
+    "fahrenheit": false,
+    "dateSeconds": 5.0
+  },
+  "mobs": {
+    "enabled": true,
+    "coldBelow": -5.0,
+    "hardyColdBelow": -15.0,
+    "woolDegrees": 10.0,
+    "fattenedDegrees": 5.0,
+    "fatteningMeals": 3,
+    "hotAbove": 42.0,
+    "graceSeconds": 180.0,
+    "hurtSeconds": 120.0,
+    "hurtShare": 0.1,
+    "healAbove": 5.0,
+    "healPerMinute": 0.1,
+    "petFloor": 0.2,
+    "petsCanFreeze": false,
+    "huddle": 3.0,
+    "animalHeat": 2.0,
+    "animalHeatMost": 8.0,
+    "idleBelow": 5.0,
+    "eggSlow": 4.0,
+    "seekShadeAbove": 30.0,
+    "springTwins": 0.15,
+    "springPause": 0.5,
+    "herdLosses": 0.5,
+    "herdFewest": 2,
+    "herdBirthDay": 9,
+    "herdSurplus": 0.1,
+    "herdBirthDays": 0.5,
+    "villageFires": true,
+    "fireBelow": 0.0,
+    "fireAwayAbove": 3.0,
+    "villagersHideAbove": 33.0,
+    "freezeConversionSeconds": 30.0,
+    "huskAbove": 40.0
+  },
+  "roofs": {
+    "layers": 8,
+    "supportReach": 3,
+    "warningMinSeconds": 60.0,
+    "warningMaxSeconds": 90.0,
+    "breaksPerMinute": 5
+  }
+}

@@ -1,0 +1,7 @@
+{
+	"required": true,
+	"package": "dev.yearwheel.test.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": ["CameraMixin", "InputConstantsMixin", "TemperatureOverlayMixin", "WindowMixin"],
+	"injectors": { "defaultRequire": 1 }
+}

@@ -1,0 +1,7 @@
+{
+	"required": true,
+	"package": "dev.yearwheel.client.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": ["CampfireSmokeParticleMixin", "ClientLevelMixin", "HudMixin", "HumanoidArmorLayerMixin", "ItemModelResolverMixin", "FallingParticlesLeavesBlockMixin", "UntintedParticleLeavesBlockMixin", "SoundEngineMixin"],
+	"injectors": { "defaultRequire": 1 }
+}

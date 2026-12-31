@@ -1,0 +1,19 @@
+{
+  "values": [
+    "minecraft:anvil",
+    "minecraft:cauldron",
+    "minecraft:chipped_anvil",
+    "minecraft:damaged_anvil",
+    "minecraft:gold_block",
+    "minecraft:heavy_core",
+    "minecraft:heavy_weighted_pressure_plate",
+    "minecraft:hopper",
+    "minecraft:iron_block",
+    "minecraft:iron_door",
+    "minecraft:iron_trapdoor",
+    "minecraft:lava_cauldron",
+    "minecraft:netherite_block",
+    "minecraft:powder_snow_cauldron",
+    "minecraft:water_cauldron"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "values": [
+    "#minecraft:wool",
+    "#minecraft:wool_carpets",
+    "#minecraft:wool_slabs",
+    "#minecraft:wool_stairs",
+    "#minecraft:beds",
+    "minecraft:dried_kelp_block",
+    "minecraft:hay_block",
+    "minecraft:moss_block",
+    "minecraft:moss_carpet",
+    "minecraft:pale_moss_block",
+    "minecraft:pale_moss_carpet",
+    "minecraft:powder_snow",
+    "minecraft:snow_block",
+    "minecraft:snow_brick_slab",
+    "minecraft:snow_brick_stairs",
+    "minecraft:snow_brick_wall",
+    "minecraft:snow_bricks"
+  ]
+}

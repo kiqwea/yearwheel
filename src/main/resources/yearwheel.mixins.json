@@ -1,0 +1,11 @@
+{
+	"required": true,
+	"package": "dev.yearwheel.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"mixins": [
+		"AnimalMixin", "AnvilMenuMixin", "AttachedStemBlockMixin", "BeeMixin", "BeehiveBlockEntityMixin", "BlockBehaviourAccessor", "BlockBehaviourMixin", "BlockStateMixin", "BoneMealItemMixin", "BrewingRecipeMixin", "BrittleIceBlockMixin", "ConsumableMixin", "CropBlockMixin", "EatBlockGoalMixin",
+		"FireBlockMixin", "FishingHookMixin", "FlowingFluidMixin", "GrindstoneMenuMixin", "IceBlockMixin", "ItemCostMixin", "ItemMixin", "ItemStackMixin", "LevelChunkMixin", "LevelMixin", "LivingEntityMixin", "MobAccessor", "PitcherCropBlockMixin", "PlayerMixin", "RepairItemRecipeMixin", "ServerLevelMixin", "ServerPlayerMixin",
+		"SingleItemRecipeMixin", "SnowLayerBlockMixin", "SpreadingSnowyBlockMixin"
+	],
+	"injectors": { "defaultRequire": 1 }
+}

@@ -1,0 +1,10 @@
+{
+	"values": [
+		"minecraft:player", "minecraft:villager", "minecraft:wandering_trader", "minecraft:witch",
+		"minecraft:pillager", "minecraft:vindicator", "minecraft:evoker", "minecraft:illusioner", "minecraft:ravager",
+		"minecraft:cow", "minecraft:mooshroom", "minecraft:pig", "minecraft:sheep", "minecraft:chicken", "minecraft:goat",
+		"minecraft:horse", "minecraft:donkey", "minecraft:mule", "minecraft:llama", "minecraft:trader_llama", "minecraft:camel",
+		"minecraft:wolf", "minecraft:cat", "minecraft:ocelot", "minecraft:fox", "minecraft:rabbit", "minecraft:panda",
+		"minecraft:polar_bear", "minecraft:armadillo", "minecraft:sniffer", "minecraft:parrot"
+	]
+}

@@ -1,0 +1,13 @@
+{
+  "values": [
+    "#minecraft:fences",
+    "#minecraft:fence_gates",
+    "#minecraft:bars",
+    "#minecraft:chains",
+    "#minecraft:leaves",
+    "#minecraft:climbable",
+    "#minecraft:all_signs",
+    "yearwheel:blown_sand",
+    "yearwheel:blown_red_sand"
+  ]
+}

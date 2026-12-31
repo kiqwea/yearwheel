@@ -1,0 +1,25 @@
+{
+  "values": [
+    "minecraft:chiseled_copper",
+    "minecraft:copper_block",
+    "minecraft:copper_bulb",
+    "minecraft:copper_chest",
+    "minecraft:copper_door",
+    "minecraft:copper_grate",
+    "minecraft:copper_trapdoor",
+    "minecraft:cut_copper",
+    "minecraft:cut_copper_slab",
+    "minecraft:cut_copper_stairs",
+    "minecraft:waxed_chiseled_copper",
+    "minecraft:waxed_copper_block",
+    "minecraft:waxed_copper_bulb",
+    "minecraft:waxed_copper_chest",
+    "minecraft:waxed_copper_door",
+    "minecraft:waxed_copper_grate",
+    "minecraft:waxed_copper_trapdoor",
+    "minecraft:waxed_cut_copper",
+    "minecraft:waxed_cut_copper_slab",
+    "minecraft:waxed_cut_copper_stairs",
+    "minecraft:raw_copper_block"
+  ]
+}

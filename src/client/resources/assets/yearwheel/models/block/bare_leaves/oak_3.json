@@ -1,0 +1,6 @@
+{
+  "parent": "yearwheel:block/bare_leaves/template",
+  "textures": {
+    "all": "yearwheel:block/bare_leaves/oak_3"
+  }
+}

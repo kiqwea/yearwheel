@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="270" height="66" viewBox="0 0 270 66" role="img" aria-label="Download the pack. mod + Fabric API, .mrpack">
+<clipPath id="c"><rect width="270" height="66" rx="12"/></clipPath>
+<g clip-path="url(#c)"><rect width="270" height="66" fill="#33404d"/><rect x="0" y="58" width="67.5" height="8" fill="#7cc05a"/><rect x="67.5" y="58" width="67.5" height="8" fill="#3f9b3f"/><rect x="135" y="58" width="67.5" height="8" fill="#e08a2c"/><rect x="202.5" y="58" width="67.5" height="8" fill="#a9d4f2"/></g>
+<rect x="1" y="1" width="268" height="64" rx="11" fill="none" stroke="#5b6b7a" stroke-width="2"/>
+<path transform="translate(34 29) scale(0.909091)" d="M-3 -12h6v10h7l-10 11l-10 -11h7z M-12 11h24v4h-24z" fill="#ffffff"/>
+<g font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" fill="#ffffff" text-anchor="middle">
+<text x="156" y="30.6" font-size="20" font-weight="700">Download the pack</text>
+<text x="156" y="48" font-size="10.8">mod + Fabric API, .mrpack</text>
+</g>
+</svg>
