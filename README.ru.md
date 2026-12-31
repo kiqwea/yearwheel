@@ -8,7 +8,7 @@
 <p align="center">
 <img src="https://img.shields.io/badge/Minecraft-26.4.1-5b8731" alt="Minecraft 26.4.1">
 <img src="https://img.shields.io/badge/loader-Fabric-dbd0b4" alt="Fabric">
-<a href="https://github.com/kiqwea/yearwheel/releases/latest"><img alt="Последняя версия" src="https://img.shields.io/github/v/release/kiqwea/yearwheel?label=версия&color=e08a2c"></a>
+<a href="https://github.com/kiqwea/yearwheel/releases/latest"><img alt="Последняя версия" src="https://img.shields.io/github/v/release/kiqwea/yearwheel?label=%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%8F&color=e08a2c"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/лицензия-MIT-4c8bf5" alt="Лицензия MIT"></a>
 </p>
 <p align="center"><a href="README.md">English</a> · <b>Русский</b></p>
