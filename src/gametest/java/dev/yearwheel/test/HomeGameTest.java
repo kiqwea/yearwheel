@@ -8,6 +8,7 @@ import dev.yearwheel.calendar.Season;
 import dev.yearwheel.calendar.SeasonService;
 import dev.yearwheel.climate.WorldClimate;
 import dev.yearwheel.config.YearwheelConfig;
+import dev.yearwheel.weather.FallHistory;
 import dev.yearwheel.heat.ClosedAir;
 import dev.yearwheel.heat.HeatField;
 import dev.yearwheel.heat.HeatLevel;
@@ -38,6 +39,8 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 
 /** Huts in a blizzard, stoves that smoke a little, warm floors, drifts of loose snow and ice that melts wherever it is warm. */
 public final class HomeGameTest {
+	/** Snow falls all the time. */
+	private static final FallHistory SNOWY = FallHistory.of(new FallHistory.Fall(Long.MIN_VALUE / 2, Long.MAX_VALUE / 2, false));
 	private static final int MINUTE = 240;
 	private static final BlockState FURNACE = Blocks.FURNACE.defaultBlockState().setValue(BlockStateProperties.LIT, true);
 
@@ -452,7 +455,7 @@ public final class HomeGameTest {
 			heat.hold(at);
 			heat.advance(MINUTE);
 			HeatGameTest.log("ice by magma in spring: it has %.1f, the air above %.1f", Temperatures.at(level, at), Temperatures.at(level, at.above()));
-			CatchUp.run(level, level.getChunkAt(at), spring, spring - 100, config);
+			CatchUp.run(level, level.getChunkAt(at), spring, spring - 100, SNOWY, config);
 		} finally {
 			heat.release();
 			heat.advance(0);

@@ -5,6 +5,7 @@ import dev.yearwheel.calendar.CalendarMath;
 import dev.yearwheel.calendar.Season;
 import dev.yearwheel.calendar.SeasonService;
 import dev.yearwheel.config.YearwheelConfig;
+import dev.yearwheel.weather.FallHistory;
 import dev.yearwheel.heat.HeatLevel;
 import dev.yearwheel.nature.CatchUp;
 import dev.yearwheel.nature.DroughtFire;
@@ -28,6 +29,8 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Water that dries in the heat, puddles, the roofs of villages and fire in a drought. */
 public final class WaterGameTest {
+	/** Snow falls all the time. */
+	private static final FallHistory SNOWY = FallHistory.of(new FallHistory.Fall(Long.MIN_VALUE / 2, Long.MAX_VALUE / 2, false));
 	private static final int LOW = -8;
 	private static final int HIGH = 15;
 
@@ -169,7 +172,7 @@ public final class WaterGameTest {
 		at(helper, to, toDay, 0, () -> {
 			for (int x = Math.min(low.getX(), high.getX()) >> 4; x <= Math.max(low.getX(), high.getX()) >> 4; x++) {
 				for (int z = Math.min(low.getZ(), high.getZ()) >> 4; z <= Math.max(low.getZ(), high.getZ()) >> 4; z++) {
-					CatchUp.run(helper.getLevel(), helper.getLevel().getChunk(x, z), end, start, Yearwheel.config());
+					CatchUp.run(helper.getLevel(), helper.getLevel().getChunk(x, z), end, start, SNOWY, Yearwheel.config());
 				}
 			}
 		});
@@ -221,7 +224,7 @@ public final class WaterGameTest {
 		ground(helper, Biomes.DESERT, Blocks.SANDSTONE);
 		pond(helper);
 		long evening = CalendarMath.ticksOf(Season.SUMMER, 7, config.calendar) + 12500;
-		at(helper, Season.SUMMER, 7, 0, () -> chunks(helper, chunk -> CatchUp.run(level, chunk, evening + 11000, evening, config)));
+		at(helper, Season.SUMMER, 7, 0, () -> chunks(helper, chunk -> CatchUp.run(level, chunk, evening + 11000, evening, SNOWY, config)));
 		HeatGameTest.check(helper, water(helper) == 9, "a pond dries while somebody sleeps: " + water(helper));
 		HeatGameTest.check(helper, Waters.noons(evening, evening + 11000) == 0 && Waters.noons(evening, evening + 24000) == 1, "nights count as days");
 		at(helper, Season.SUMMER, 7, 0, () -> visits(helper, 200));

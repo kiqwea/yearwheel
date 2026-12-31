@@ -7,6 +7,7 @@ import dev.yearwheel.calendar.CalendarMath;
 import dev.yearwheel.calendar.Season;
 import dev.yearwheel.calendar.SeasonService;
 import dev.yearwheel.config.YearwheelConfig;
+import dev.yearwheel.weather.FallHistory;
 import dev.yearwheel.heat.HeatLevel;
 import dev.yearwheel.mixin.MobAccessor;
 import dev.yearwheel.mobs.HerdData;
@@ -40,6 +41,8 @@ import net.minecraft.world.level.storage.TagValueOutput;
 
 /** One test for every mistake found in the review of version 1. */
 public final class FixesGameTest {
+	/** Snow falls all the time. */
+	private static final FallHistory SNOWY = FallHistory.of(new FallHistory.Fall(Long.MIN_VALUE / 2, Long.MAX_VALUE / 2, false));
 	private static long date(Season season) {
 		return CalendarMath.ticksOf(season, 6, Yearwheel.config().calendar);
 	}
@@ -109,10 +112,10 @@ public final class FixesGameTest {
 
 		try {
 			rules.set(GameRules.MAX_SNOW_ACCUMULATION_HEIGHT, 0, level.getServer());
-			CatchUp.run(level, chunk, date(Season.WINTER), date(Season.AUTUMN), Yearwheel.config());
+			CatchUp.run(level, chunk, date(Season.WINTER), date(Season.AUTUMN), SNOWY, Yearwheel.config());
 			HeatGameTest.check(helper, helper.getBlockState(floor.above()).isAir(), "snow although the rule forbids it");
 			rules.set(GameRules.MAX_SNOW_ACCUMULATION_HEIGHT, 1, level.getServer());
-			CatchUp.run(level, chunk, date(Season.WINTER), date(Season.AUTUMN), Yearwheel.config());
+			CatchUp.run(level, chunk, date(Season.WINTER), date(Season.AUTUMN), SNOWY, Yearwheel.config());
 			HeatGameTest.check(helper, helper.getBlockState(floor.above()).is(Blocks.SNOW), "no snow with the usual rule");
 		} finally {
 			rules.set(GameRules.MAX_SNOW_ACCUMULATION_HEIGHT, was, level.getServer());

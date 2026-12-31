@@ -4,6 +4,7 @@ import dev.yearwheel.Yearwheel;
 import dev.yearwheel.config.YearwheelConfig;
 import dev.yearwheel.foliage.FoliageModel;
 import dev.yearwheel.network.CalendarPayload;
+import dev.yearwheel.weather.FallHistory;
 import java.util.concurrent.ThreadLocalRandom;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -46,6 +47,11 @@ public final class SeasonService {
 		sync(server, data);
 	}
 
+	/** When rain and snow have been falling lately. */
+	public static FallHistory falls(MinecraftServer server) {
+		return data(server).falls;
+	}
+
 	/** A small number made from the seed. Clients get to know it, and the seed cannot be told from it. */
 	public static int windSalt(MinecraftServer server) {
 		long seed = server.overworld().getSeed();
@@ -65,7 +71,16 @@ public final class SeasonService {
 	/** Moves the calendar to the given moment. Negative values count back from the start of a year. */
 	public static void setTicks(MinecraftServer server, long ticks) {
 		CalendarData data = data(server);
+		long before = data.calendarTicks;
 		data.calendarTicks = ticks < 0 ? Math.floorMod(ticks, CalendarMath.yearTicks(Yearwheel.config().calendar)) : ticks;
+
+		// The days in between count as lived through, with the weather they would have had.
+		if (data.calendarTicks >= before) {
+			data.falls.imagine(before, data.calendarTicks, Yearwheel.config(), server.overworld().getRandom());
+		} else {
+			data.falls = FallHistory.imagined(data.calendarTicks, Yearwheel.config(), server.overworld().getRandom());
+		}
+
 		data.setDirty();
 		applyDayLength(server, data);
 		sync(server, data);
@@ -82,8 +97,18 @@ public final class SeasonService {
 		long advance = CalendarMath.advance(data.lastClockTicks, clock);
 
 		if (advance != 0) {
+			// Whoever sleeps through a snowfall finds its snow in the morning: the game ends it only when the night is over.
+			boolean skipped = advance > SYNC_INTERVAL;
+
+			if (skipped ? data.raining : server.overworld().isRaining()) {
+				data.falls.record(data.calendarTicks, data.calendarTicks + advance, skipped ? data.storming : server.overworld().isThundering());
+			}
+
 			data.calendarTicks += advance;
 		}
+
+		data.raining = server.overworld().isRaining();
+		data.storming = server.overworld().isThundering();
 
 		if (data.lastClockTicks != clock) {
 			data.lastClockTicks = clock;
@@ -117,6 +142,11 @@ public final class SeasonService {
 			// The time of day is taken from the clock, so calendar days turn over at sunrise.
 			data.calendarTicks = start + Math.floorMod(clock, (long) CalendarMath.DAY_TICKS);
 			data.lastClockTicks = clock;
+			data.setDirty();
+		}
+
+		if (data.falls == null) {
+			data.falls = FallHistory.imagined(data.calendarTicks, Yearwheel.config(), server.overworld().getRandom());
 			data.setDirty();
 		}
 

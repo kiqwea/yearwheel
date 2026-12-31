@@ -5,6 +5,7 @@ import dev.yearwheel.calendar.CalendarMath;
 import dev.yearwheel.calendar.Season;
 import dev.yearwheel.config.ConfigIO;
 import dev.yearwheel.config.YearwheelConfig;
+import dev.yearwheel.weather.FallHistory;
 import dev.yearwheel.nature.CatchUp;
 import dev.yearwheel.nature.ChunkRecords;
 import dev.yearwheel.nature.Growth;
@@ -30,6 +31,8 @@ import net.minecraft.world.level.chunk.LevelChunk;
  * or the biome of the test is changed.
  */
 public final class NatureGameTest {
+	/** Snow falls all the time. */
+	private static final FallHistory SNOWY = FallHistory.of(new FallHistory.Fall(Long.MIN_VALUE / 2, Long.MAX_VALUE / 2, false));
 	private static final int SIZE = 8;
 
 	@GameTest(skyAccess = true)
@@ -223,7 +226,7 @@ public final class NatureGameTest {
 		helper.setBlock(ground, Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, 3));
 		helper.setBlock(ground.above(3), Blocks.OAK_LEAVES);
 		LevelChunk chunk = helper.getLevel().getChunkAt(helper.absolutePos(ground));
-		CatchUp.run(helper.getLevel(), chunk, ticks(Season.SUMMER, 6), ticks(Season.SPRING, 6), Yearwheel.config());
+		CatchUp.run(helper.getLevel(), chunk, ticks(Season.SUMMER, 6), ticks(Season.SPRING, 6), SNOWY, Yearwheel.config());
 		check(helper, layers(helper, ground) == 0, "snow under a tree in summer: " + layers(helper, ground));
 		helper.succeed();
 	}
@@ -243,7 +246,7 @@ public final class NatureGameTest {
 		LevelChunk chunk = helper.getLevel().getChunkAt(at);
 		YearwheelConfig config = Yearwheel.config();
 		long winter = ticks(Season.WINTER, 8);
-		CatchUp.run(helper.getLevel(), chunk, winter, ticks(Season.AUTUMN, 6), config);
+		CatchUp.run(helper.getLevel(), chunk, winter, ticks(Season.AUTUMN, 6), SNOWY, config);
 		helper.assertBlockPresent(Blocks.ICE, water);
 		check(helper, ChunkRecords.ice(chunk, ChunkRecords.pack(at)) != null, "the ice is not recorded");
 
@@ -255,14 +258,56 @@ public final class NatureGameTest {
 			check(helper, helper.getBlockState(open).is(Blocks.SNOW), "no snow after a winter away: " + helper.getBlockState(open));
 		}
 
-		CatchUp.run(helper.getLevel(), chunk, ticks(Season.SUMMER, 6) + CalendarMath.yearTicks(config.calendar), winter, config);
+		CatchUp.run(helper.getLevel(), chunk, ticks(Season.SUMMER, 6) + CalendarMath.yearTicks(config.calendar), winter, SNOWY, config);
 		helper.assertBlockPresent(Blocks.WATER, water);
 		check(helper, count(helper, Blocks.SNOW) == 0 || helper.getLevel().getChunkAt(helper.absolutePos(open)) != chunk, "snow stayed into summer");
 
-		CatchUp.run(helper.getLevel(), chunk, winter, -1, config);
+		CatchUp.run(helper.getLevel(), chunk, winter, -1, SNOWY, config);
 		check(helper, NatureService.restore(helper.getLevel(), chunk) > 0, "nothing to restore");
 		helper.assertBlockPresent(Blocks.WATER, water);
 		helper.succeed();
+	}
+
+	/** Snow comes from snowfalls alone: frost under a clear sky brings none, however long a chunk was away. */
+	@GameTest(skyAccess = true)
+	public void aChunkCatchesUpWithSnowfallsOnly(GameTestHelper helper) {
+		helper.setBiome(Biomes.PLAINS);
+		floor(helper, Blocks.STONE);
+		LevelChunk chunk = helper.getLevel().getChunkAt(helper.absolutePos(new BlockPos(4, 1, 4)));
+		YearwheelConfig config = Yearwheel.config();
+		long winter = ticks(Season.WINTER, 9);
+		long before = winter - 5L * CalendarMath.DAY_TICKS;
+
+		CatchUp.run(helper.getLevel(), chunk, winter, before, FallHistory.of(), config);
+		check(helper, most(helper, chunk) == 0, "snow after five clear days of frost: " + most(helper, chunk));
+
+		// Rain long ago and a snowfall that has not come yet do not count either.
+		CatchUp.run(helper.getLevel(), chunk, winter, before, FallHistory.of(new FallHistory.Fall(before - 9000, before, false),
+			new FallHistory.Fall(winter, winter + 9000, false)), config);
+		check(helper, most(helper, chunk) == 0, "snow from other days: " + most(helper, chunk));
+
+		// The chunk was there for this one, only no player was close.
+		FallHistory halfADay = FallHistory.of(new FallHistory.Fall(winter - 18000, winter - 6000, false));
+		chunk.setAttached(ChunkRecords.SNOWED, winter - 6000);
+		CatchUp.run(helper.getLevel(), chunk, winter, before, halfADay, config);
+		check(helper, most(helper, chunk) == 0, "the snow of one fall twice: " + most(helper, chunk));
+		chunk.removeAttached(ChunkRecords.SNOWED);
+
+		CatchUp.run(helper.getLevel(), chunk, winter, before, halfADay, config);
+		int layers = (int) Math.round(12000 / 20 / config.snow.secondsPerLayer);
+		check(helper, Math.abs(most(helper, chunk) - layers) <= 1, "half a day of snowfall left " + most(helper, chunk) + " layers, expected about " + layers);
+		helper.succeed();
+	}
+
+	/** Deepest snow on the floor of the test, in the chunk that has caught up. */
+	private static int most(GameTestHelper helper, LevelChunk chunk) {
+		int most = 0;
+
+		for (BlockPos pos : BlockPos.betweenClosed(0, 2, 0, SIZE - 1, 2, SIZE - 1)) {
+			most = helper.getLevel().getChunkAt(helper.absolutePos(pos)) == chunk ? Math.max(most, layers(helper, pos)) : most;
+		}
+
+		return most;
 	}
 
 	private static void wild(GameTestHelper helper, long ticks, double mean) {

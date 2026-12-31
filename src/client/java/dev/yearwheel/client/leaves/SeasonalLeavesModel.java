@@ -6,7 +6,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.model.loading.v1.ExtraModelKey;
-import net.fabricmc.fabric.api.client.model.loading.v1.wrapper.WrapperBlockStateModel;
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
@@ -18,7 +17,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
 
-final class SeasonalLeavesModel extends WrapperBlockStateModel {
+final class SeasonalLeavesModel extends LeavesModel {
 	private static final int WHITE = 0xFFFFFFFF;
 
 	private final List<ExtraModelKey<BlockStateModel>> bareKeys;
@@ -39,28 +38,35 @@ final class SeasonalLeavesModel extends WrapperBlockStateModel {
 
 		if (bare == null) {
 			int color = this.color(level, pos, state);
+			boolean solid = !seeThrough();
 
-			if (color == WHITE) {
-				super.emitQuads(emitter, level, pos, state, random, cullTest);
-				return;
+			if (solid) {
+				pushSolid(emitter);
 			}
 
-			emitter.pushTransform(quad -> {
-				quad.multiplyColor(color);
-				return true;
-			});
+			if (color != WHITE) {
+				emitter.pushTransform(quad -> {
+					quad.multiplyColor(color);
+					return true;
+				});
+			}
 
 			try {
 				super.emitQuads(emitter, level, pos, state, random, cullTest);
 			} finally {
-				emitter.popTransform();
+				if (color != WHITE) {
+					emitter.popTransform();
+				}
+
+				if (solid) {
+					emitter.popTransform();
+				}
 			}
 
 			return;
 		}
 
-		// Parts are emitted directly: the default emitQuads turns every leaf block solid when "cutout leaves" is off,
-		// which would paint the gaps between branches black.
+		// Never solid, whatever the video settings say: the gaps between the branches would be painted over.
 		List<BlockStateModelPart> parts = new ArrayList<>(1);
 		bare.collectParts(random, parts);
 

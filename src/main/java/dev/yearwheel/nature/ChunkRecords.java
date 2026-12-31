@@ -57,6 +57,9 @@ public final class ChunkRecords {
 	/** Calendar ticks when the chunk was last brought up to date. */
 	public static final AttachmentType<Long> LAST_SEEN = AttachmentRegistry.createPersistent(id("last_seen"), Codec.LONG);
 
+	/** Calendar ticks until which the chunk has had its snow from the sky. It may get it while no walk around a player comes by. */
+	public static final AttachmentType<Long> SNOWED = AttachmentRegistry.createPersistent(id("snowed"), Codec.LONG);
+
 	/** Blocks of water the heat has dried, and those that rain has put into hollows. */
 	public static final AttachmentType<List<Integer>> DRIED = AttachmentRegistry.createPersistent(id("dried_water"), Codec.INT.listOf());
 	public static final AttachmentType<List<Integer>> PUDDLES = AttachmentRegistry.createPersistent(id("puddles"), Codec.INT.listOf());

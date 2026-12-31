@@ -317,11 +317,8 @@ public final class YearwheelConfig {
 		/** Seconds to lose a layer just above zero; warmer places are faster by one more time per this many degrees. */
 		public double secondsPerMelt = 120;
 		public double meltDoublesAt = 10;
-		/** Estimates for chunks nobody visited: layers gained per freezing day, layers lost per degree and day. */
-		public double catchUpLayersPerDay = 0.8;
+		/** Estimate for chunks nobody visited: layers lost per degree and day. What they gain comes from the snowfalls they missed. */
 		public double catchUpMeltPerDegree = 0.6;
-		/** Layers a blizzard leaves in a chunk that was away meanwhile. */
-		public double catchUpLayersPerStorm = 4;
 	}
 
 	/** Sand on the move, in layers of an eighth of a block like snow. */

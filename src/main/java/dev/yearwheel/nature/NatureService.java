@@ -17,6 +17,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.event.lifecycle.v1.CommonLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -46,6 +47,8 @@ public final class NatureService {
 	private static final int JUMP_TICKS = 200;
 	/** The last visit of a chunk is noted this often. */
 	private static final int NOTE_TICKS = CalendarMath.DAY_TICKS / 2;
+	/** The same for falling snow, while it falls. */
+	private static final int SNOW_NOTE_TICKS = 400;
 
 	private static final Map<ServerLevel, Set<Long>> LOADED = new HashMap<>();
 	private static final Map<ServerLevel, LinkedHashSet<Long>> WAITING = new HashMap<>();
@@ -141,6 +144,7 @@ public final class NatureService {
 			return;
 		}
 
+		noteSnow(level, top);
 		Biome.Precipitation precipitation = Precipitation.at(level, top);
 
 		if (precipitation == null) {
@@ -155,6 +159,30 @@ public final class NatureService {
 			BlockState state = level.getBlockState(below);
 			state.getBlock().handlePrecipitation(state, level, below, precipitation);
 		}
+	}
+
+	/** Remembers that the chunk gets its share of this fall, so that it is not given it once more when a player comes closer. */
+	private static void noteSnow(ServerLevel level, BlockPos pos) {
+		LevelChunk chunk = level.getChunkAt(pos);
+		long ticks = SeasonService.ticks(level.getServer());
+		long since = Math.max(past(chunk, ChunkRecords.LAST_SEEN, ticks), past(chunk, ChunkRecords.SNOWED, ticks));
+
+		if (since < 0 || ticks - since <= SNOW_NOTE_TICKS || skipped(level).containsKey(chunk.getPos().pack())) {
+			return;
+		}
+
+		// Falls it has not been there for are still to be made up for. The end of the last one was not noted, that is none.
+		long missed = SeasonService.falls(level.getServer()).between(since, ticks - 2 * SNOW_NOTE_TICKS).stream().mapToLong(fall -> fall.to() - fall.from()).sum();
+
+		if (missed <= 2 * SNOW_NOTE_TICKS) {
+			chunk.setAttached(ChunkRecords.SNOWED, ticks);
+		}
+	}
+
+	/** A noted moment, negative if there is none or the calendar has been set back since. */
+	static long past(LevelChunk chunk, AttachmentType<Long> note, long ticks) {
+		Long noted = chunk.getAttached(note);
+		return noted == null || noted > ticks ? -1 : noted;
 	}
 
 	public static void tick(ServerLevel level) {
@@ -288,7 +316,7 @@ public final class NatureService {
 			from = skippedFrom;
 		}
 
-		CatchUp.run(level, chunk, ticks, from, config);
+		CatchUp.run(level, chunk, ticks, from, SeasonService.falls(level.getServer()), config);
 		chunk.setAttached(ChunkRecords.LAST_SEEN, ticks);
 	}
 

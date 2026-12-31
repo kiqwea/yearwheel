@@ -5,6 +5,7 @@ import dev.yearwheel.calendar.CalendarMath;
 import dev.yearwheel.calendar.Season;
 import dev.yearwheel.config.ConfigIO;
 import dev.yearwheel.config.YearwheelConfig;
+import dev.yearwheel.weather.FallHistory;
 import dev.yearwheel.heat.HeatField;
 import dev.yearwheel.heat.HeatLevel;
 import dev.yearwheel.heat.Temperatures;
@@ -32,6 +33,8 @@ import net.minecraft.world.level.chunk.LevelChunk;
  * minutes pass at once and the desert of the test world does not matter.
  */
 public final class HeatGameTest {
+	/** Snow falls all the time. */
+	private static final FallHistory SNOWY = FallHistory.of(new FallHistory.Fall(Long.MIN_VALUE / 2, Long.MAX_VALUE / 2, false));
 	private static final int MINUTE = 240;
 	private static final BlockState FURNACE = Blocks.FURNACE.defaultBlockState().setValue(BlockStateProperties.LIT, true);
 
@@ -181,7 +184,7 @@ public final class HeatGameTest {
 		check(helper, HeatField.offset(level, helper.absolutePos(inside)) == 0, "heat is still there");
 		ticks(helper, inside, 200);
 		long winter = CalendarMath.ticksOf(Season.WINTER, 8, Yearwheel.config().calendar);
-		CatchUp.run(level, level.getChunkAt(helper.absolutePos(inside)), winter, winter - 10L * CalendarMath.DAY_TICKS, Yearwheel.config());
+		CatchUp.run(level, level.getChunkAt(helper.absolutePos(inside)), winter, winter - 10L * CalendarMath.DAY_TICKS, SNOWY, Yearwheel.config());
 		check(helper, helper.getBlockState(inside).is(Blocks.WHEAT), "wheat in the greenhouse died without its owner");
 
 		// Back again with the fire put out: now the frost gets in.
@@ -219,7 +222,7 @@ public final class HeatGameTest {
 		long winter = CalendarMath.ticksOf(Season.WINTER, 8, Yearwheel.config().calendar);
 		Set<LevelChunk> chunks = new HashSet<>();
 		BlockPos.betweenClosed(0, 1, 0, 12, 1, 8).forEach(pos -> chunks.add(level.getChunkAt(helper.absolutePos(pos))));
-		chunks.forEach(chunk -> CatchUp.run(level, chunk, winter, winter - 6L * CalendarMath.DAY_TICKS, Yearwheel.config()));
+		chunks.forEach(chunk -> CatchUp.run(level, chunk, winter, winter - 6L * CalendarMath.DAY_TICKS, SNOWY, Yearwheel.config()));
 		List<BlockPos> warm = new ArrayList<>();
 
 		for (BlockPos above : BlockPos.betweenClosed(1, 2, 0, 12, 2, 8)) {
@@ -236,7 +239,7 @@ public final class HeatGameTest {
 		// The same days without the heat: now it lies there.
 		heat.release();
 		heat.advance(0);
-		chunks.forEach(chunk -> CatchUp.run(level, chunk, winter, winter - 6L * CalendarMath.DAY_TICKS, Yearwheel.config()));
+		chunks.forEach(chunk -> CatchUp.run(level, chunk, winter, winter - 6L * CalendarMath.DAY_TICKS, SNOWY, Yearwheel.config()));
 		long covered = warm.stream().filter(pos -> helper.getBlockState(pos).is(Blocks.SNOW)).count();
 		log("catch-up: %d warm blocks bare, snow on %d of them without the heat", warm.size(), covered);
 		check(helper, covered > warm.size() / 2, "snow on only " + covered + " of " + warm.size() + " cold blocks");

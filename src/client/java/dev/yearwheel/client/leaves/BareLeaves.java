@@ -48,10 +48,15 @@ public final class BareLeaves {
 			});
 			context.modifyBlockModelAfterBake().register(ModelModifier.WRAP_PHASE, (model, bake) -> {
 				Block block = bake.state().getBlock();
-				// Leaves placed by a player keep their look, so they do not need the wrapper at all.
-				return !keys.containsKey(block) || bake.state().getValue(LeavesBlock.PERSISTENT)
-					? model
-					: new SeasonalLeavesModel(model, keys.get(block), COLORED_TEXTURE.contains(DeciduousLeaves.SPECIES.get(block)));
+
+				if (!(block instanceof LeavesBlock)) {
+					return model;
+				}
+
+				// Leaves placed by a player and evergreens keep their look, they only have to be whole next to bare branches.
+				return DeciduousLeaves.follows(bake.state())
+					? new SeasonalLeavesModel(model, keys.get(block), COLORED_TEXTURE.contains(DeciduousLeaves.SPECIES.get(block)))
+					: new LeavesModel(model);
 			});
 		});
 	}

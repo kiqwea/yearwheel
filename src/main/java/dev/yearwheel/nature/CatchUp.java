@@ -1,13 +1,15 @@
 package dev.yearwheel.nature;
 
 import dev.yearwheel.calendar.CalendarMath;
-import dev.yearwheel.calendar.SeasonService;
 import dev.yearwheel.climate.ClimateModel;
 import dev.yearwheel.climate.WorldClimate;
 import dev.yearwheel.config.YearwheelConfig;
 import dev.yearwheel.foliage.LeafLitterService;
 import dev.yearwheel.heat.HeatField;
+import dev.yearwheel.weather.FallHistory;
+import dev.yearwheel.weather.FallHistory.Fall;
 import dev.yearwheel.weather.Winds;
+import java.util.List;
 import java.util.function.ToDoubleFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -21,8 +23,8 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
- * Brings a chunk nobody has seen for a while to the state of today: snow and ice as deep as the weather of those days
- * would have made them, fallen leaves and wild plants by the date, and unprotected crops dead if a frost went by.
+ * Brings a chunk nobody has seen for a while to the state of today: snow as deep as the snowfalls of those
+ * days and ice as thick as their frost would have made them, fallen leaves and wild plants by the date, and unprotected crops dead if a frost went by.
  */
 public final class CatchUp {
 	/** How far back a chunk without history is judged, and the most ever looked back. */
@@ -34,8 +36,11 @@ public final class CatchUp {
 	private CatchUp() {
 	}
 
-	/** @param lastSeen calendar ticks of the last visit, negative when the chunk has none */
-	public static void run(ServerLevel level, LevelChunk chunk, long ticks, long lastSeen, YearwheelConfig config) {
+	/**
+	 * @param lastSeen calendar ticks of the last visit, negative when the chunk has none
+	 * @param history  when snow has been falling in this world
+	 */
+	public static void run(ServerLevel level, LevelChunk chunk, long ticks, long lastSeen, FallHistory history, YearwheelConfig config) {
 		long from = lastSeen < 0 || lastSeen > ticks
 			? ticks - (long) UNKNOWN_DAYS * CalendarMath.DAY_TICKS
 			: Math.max(lastSeen, ticks - (long) MAX_DAYS * CalendarMath.DAY_TICKS);
@@ -53,7 +58,7 @@ public final class CatchUp {
 		}
 
 		LeafLitterService.update(level, chunk, ticks, config);
-		snow(level, chunk, from, ticks, config);
+		snow(level, chunk, from, ticks, history.between(Math.max(from, NatureService.past(chunk, ChunkRecords.SNOWED, ticks)), ticks), config);
 		SandDrifts.catchUp(level, chunk, from, ticks, config);
 		SandDrifts.dunes(level, chunk, ticks, (int) Math.ceil((double) (ticks - from) / CalendarMath.DAY_TICKS * SandDrifts.LAYERS_PER_DAY), config);
 		WildPlants.update(level, chunk, ticks, pos -> mean(level, pos, ticks, config), config);
@@ -71,7 +76,7 @@ public final class CatchUp {
 		return Math.max(mean(level, water, ticks, config), mean(level, water.above(), ticks, config));
 	}
 
-	private static void snow(ServerLevel level, LevelChunk chunk, long from, long ticks, YearwheelConfig config) {
+	private static void snow(ServerLevel level, LevelChunk chunk, long from, long ticks, List<Fall> falls, YearwheelConfig config) {
 		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
 		boolean piles = SeasonSnow.piles(level);
 
@@ -83,13 +88,13 @@ public final class CatchUp {
 			meltUnderTree(level, pos.atY(chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x & 15, z & 15) + 1), pos, from, ticks, config);
 			Holder<Biome> biome = level.getBiome(pos);
 			int present = SeasonSnow.depth(level, pos);
-			boolean wet = piles && WorldClimate.wet(biome, ticks, config);
+			boolean snows = piles && !falls.isEmpty() && WorldClimate.wet(biome, ticks, config);
 
-			if (!wet && present == 0) {
+			if (!snows && present == 0) {
 				continue;
 			}
 
-			double layers = layers(level, pos, present, wet, from, ticks, config);
+			double layers = layers(level, pos, present, snows ? falls : List.of(), from, ticks, config);
 			int result = round(level, layers);
 
 			if (result != present && !(result < present && SeasonSnow.permanent(level, pos))) {
@@ -107,7 +112,7 @@ public final class CatchUp {
 		}
 
 		int present = SeasonSnow.depth(level, ground);
-		int result = round(level, layers(level, ground, present, false, from, ticks, config));
+		int result = round(level, layers(level, ground, present, List.of(), from, ticks, config));
 
 		if (result < present) {
 			SeasonSnow.set(level, ground, result);
@@ -124,27 +129,53 @@ public final class CatchUp {
 		return WorldClimate.dailyMean(level, pos, ticks, config) + Math.max(HeatField.offset(level, pos), HeatField.offset(level, pos.below()));
 	}
 
-	/** Day by day: freezing days add snow, warm ones take it away. */
-	private static double layers(ServerLevel level, BlockPos pos, int present, boolean wet, long from, long ticks, YearwheelConfig config) {
+	/**
+	 * Day by day: snowfalls add snow while it freezes, as much as they would have with somebody near, and warm days take it
+	 * away. Freezing alone adds nothing.
+	 *
+	 * @param falls the falls this chunk has missed, none where it is dry
+	 */
+	private static double layers(ServerLevel level, BlockPos pos, int present, List<Fall> falls, long from, long ticks, YearwheelConfig config) {
 		double layers = present;
 		double most = Math.max(present, SeasonSnow.limit(level, pos, config));
-		long storm = SeasonService.lastStorm(level.getServer());
+		Fall lastStorm = null;
+
+		for (Fall fall : falls) {
+			lastStorm = fall.storm() ? fall : lastStorm;
+		}
 
 		for (long time = from; time < ticks; time += CalendarMath.DAY_TICKS) {
-			double share = Math.min(1, (double) (ticks - time) / CalendarMath.DAY_TICKS);
+			long end = Math.min(ticks, time + CalendarMath.DAY_TICKS);
 			double mean = snowMean(level, pos, time, config);
 
-			if (mean < config.snow.snowBelow) {
-				layers += wet ? config.snow.catchUpLayersPerDay * share : 0;
+			if (mean >= config.snow.snowBelow) {
+				layers -= mean * config.snow.catchUpMeltPerDegree * (end - time) / CalendarMath.DAY_TICKS;
 			} else {
-				layers -= mean * config.snow.catchUpMeltPerDegree * share;
-			}
+				for (Fall fall : falls) {
+					long fell = Math.min(end, fall.to()) - Math.max(time, fall.from());
 
-			if (wet && storm >= time && storm < Math.min(ticks, time + CalendarMath.DAY_TICKS) && mean < config.snow.snowBelow) {
-				// The wind is known for every moment, so the snow lies on the same side of a wall as if somebody had been here.
-				SeasonSnow.Pile pile = SeasonSnow.storm(level, pos, Winds.ofStorm(level, storm), Winds.severity(level, storm), config);
-				layers += config.snow.catchUpLayersPerStorm * pile.speed() * SeasonSnow.worse(Winds.severity(level, storm), config);
-				most = Math.max(most, Math.min(pile.most(), layers));
+					if (fell <= 0) {
+						continue;
+					}
+
+					double fresh = fell / (config.snow.secondsPerLayer * 20);
+
+					if (fall.storm()) {
+						long moment = Math.max(time, fall.from()) + fell / 2;
+						double severity = Winds.severity(level, moment);
+						fresh *= config.snow.blizzardSpeed * SeasonSnow.worse(severity, config);
+
+						// Looking at the walls around is costly, and the wind of the last storm is the one whose heaps are seen.
+						if (fall == lastStorm) {
+							// The wind is known for every moment, so the snow lies on the same side of a wall as if somebody had been here.
+							SeasonSnow.Pile pile = SeasonSnow.storm(level, pos, Winds.ofStorm(level, moment), severity, config);
+							fresh *= pile.speed();
+							most = Math.max(most, Math.min(pile.most(), layers + fresh));
+						}
+					}
+
+					layers = Math.min(most, layers + fresh);
+				}
 			}
 
 			layers = Math.max(0, Math.min(most, layers));
