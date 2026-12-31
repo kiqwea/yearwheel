@@ -155,8 +155,14 @@ public final class SandGameTest {
 				HeatGameTest.check(helper, SandDrifts.depth(level, behind) == config.sand.heapLayers, "the wind has turned and the sand has not: " + SandDrifts.depth(level, behind));
 			});
 
-			// In fair weather it goes again, little by little.
+			// In fair weather it goes again, little by little. The world may just have a storm of its own.
+			float thunder = level.getThunderLevel(1);
+			float rain = level.getRainLevel(1);
+			level.setThunderLevel(0);
+			level.setRainLevel(0);
 			eachChunk(helper, chunk -> StormDrifts.visit(level, chunk, 30, config));
+			level.setRainLevel(rain);
+			level.setThunderLevel(thunder);
 			int later = SandDrifts.depth(level, behind);
 			HeatGameTest.check(helper, later == config.sand.heapLayers - 3, "half an hour after the storm " + later + " layers");
 		} finally {

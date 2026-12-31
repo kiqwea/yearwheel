@@ -27,6 +27,9 @@ public final class RoofGameTest {
 
 	/** A room of 9 by 9 inside: its middle 3 by 3 blocks are more than 3 from any wall. */
 	private static void house(GameTestHelper helper, Block roof) {
+		// Other tests let days pass, and at noon of the last days of winter it thaws.
+		SeasonService.setTicks(helper.getLevel().getServer(), CalendarMath.ticksOf(Season.WINTER, 6, Yearwheel.config().calendar));
+
 		// A chunk that has just loaded catches up with the season some ticks later. That changes the snow for a moment and
 		// calls the warning off, so tell the mod that these chunks are up to date.
 		for (int x = -8; x <= 24; x += 8) {

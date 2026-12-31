@@ -34,6 +34,10 @@ final class HeatSection {
 	/** Thickness of the smoke from 0 to 1; null where there is none. */
 	float @Nullable [] smoke;
 	float @Nullable [] smokeNext;
+	/** How many times smoke has been computed here since it first came in. */
+	int smokeSteps;
+	/** Where chimneys draw, see {@link Draught}; null until it is looked for. */
+	byte @Nullable [] draughts;
 	/** Air a fire sends its smoke into, and how much in a step. */
 	final IntArrayList smokers = new IntArrayList();
 	final FloatArrayList smokeAmounts = new FloatArrayList();
@@ -59,6 +63,8 @@ final class HeatSection {
 	/** Has a source of its own, not counting plain ice. */
 	boolean strong;
 	boolean computed;
+	/** Which pairs of cells trade rising air and smoke in this step. */
+	boolean odd;
 	/** What the last step computed: a neighbour may warm or fill the section after that. */
 	boolean computedHeat;
 	boolean computedSmoke;
@@ -88,6 +94,8 @@ final class HeatSection {
 		if (this.smoke == null) {
 			this.smoke = new float[HeatKernel.SIZE];
 			this.smokeNext = new float[HeatKernel.SIZE];
+			this.smokeSteps = 0;
+			this.computedSmoke = false;
 			this.change = 1;
 		}
 	}

@@ -211,6 +211,7 @@ public final class ConfigIO {
 		require(smoke != null, "smoke is null");
 		require(smoke.rise >= 0 && smoke.rise <= 1 && smoke.mixing >= 0 && smoke.down >= 0 && smoke.mixing * 4 + smoke.down * 2 <= 1,
 			"smoke needs rise of 0..1 and 4 mixing + 2 down of at most 1");
+		require(smoke.draught >= 0 && smoke.draught <= 1 && smoke.draughtReach >= 0 && smoke.draughtReach <= 16, "draught must be 0..1 and draughtReach 0..16");
 		require(smoke.loss >= 0 && smoke.loss <= 1 && smoke.openLoss >= 0 && smoke.openLoss <= 1 && smoke.pipeRate >= 0 && smoke.pipeRate <= 0.25,
 			"smoke losses must be 0..1 and pipeRate 0..0.25");
 		require(smoke.furnace >= 0 && smoke.haze > 0 && smoke.hazeReach >= 1 && smoke.hazeReach <= 16, "haze must be positive and hazeReach 1..16");

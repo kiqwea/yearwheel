@@ -47,7 +47,9 @@ public final class HeatLevel {
 	private static final float STILL = 0.001F;
 	/** Smoke this thick at the border goes on into the next section; thinner everywhere, it is forgotten. */
 	private static final float SMOKE_SPREAD = 0.02F;
+	private static final int NEW_SMOKE_STEPS = 8;
 	private static final int LIGHT_TICKS = 20;
+	private static final int DRAUGHT_SECTIONS = 9;
 	/** Instead of a share: open fires smoke as much as they like. */
 	private static final float OPEN_FIRE = 2;
 
@@ -68,6 +70,20 @@ public final class HeatLevel {
 	private final List<SectionPos> held = new ArrayList<>();
 
 	private final float[] scratch = new float[HeatKernel.SIZE];
+	private final BlockPos.MutableBlockPos draughtCursor = new BlockPos.MutableBlockPos();
+	private final Draught draught = new Draught(new Draught.Blocks() {
+		@Override
+		public boolean air(int x, int y, int z) {
+			BlockState state = HeatLevel.this.stateAt(HeatLevel.this.draughtCursor.set(x, y, z));
+			return state != null && HeatMaterial.isAir(BlockHeat.material(BlockHeat.code(state)));
+		}
+
+		@Override
+		public boolean open(int x, int y, int z) {
+			LevelChunk chunk = HeatLevel.this.level.getChunkSource().getChunkNow(x >> 4, z >> 4);
+			return chunk != null && y > chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15);
+		}
+	});
 	private final List<HeatSection> queue = new ArrayList<>();
 	private int queued;
 	private boolean stepping;
@@ -123,7 +139,12 @@ public final class HeatLevel {
 	/** Thickness of the smoke in a block from 0 to 1. */
 	public double smoke(BlockPos pos) {
 		HeatSection section = this.sections.get(SectionPos.asLong(pos));
-		return section == null || section.smoke == null ? 0 : section.smoke[HeatKernel.index(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15)];
+		return section == null || section.smoke == null ? 0 : Math.min(1, thickness(section, HeatKernel.index(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15)));
+	}
+
+	/** It goes up a chimney in puffs, so every other step a cell there is empty: the mean of the last two steps. */
+	private static float thickness(HeatSection section, int cell) {
+		return section.computedSmoke ? (section.smoke[cell] + section.smokeNext[cell]) / 2 : section.smoke[cell];
 	}
 
 	public interface SmokeSink {
@@ -142,8 +163,8 @@ public final class HeatLevel {
 					int cell = HeatKernel.index(0, y, z);
 
 					for (int x = 0; x < 16; x++, cell++) {
-						if (section.smoke[cell] >= atLeast && section.materials[cell] == HeatMaterial.AIR) {
-							sink.accept(position(section, cell), section.smoke[cell]);
+						if (section.materials[cell] == HeatMaterial.AIR && thickness(section, cell) >= atLeast) {
+							sink.accept(position(section, cell), Math.min(1, thickness(section, cell)));
 						}
 					}
 				}
@@ -423,6 +444,8 @@ public final class HeatLevel {
 				section.ambientStep = this.step + this.level.getRandom().nextInt(AMBIENT_STEPS / 2);
 				this.setSources(section);
 				this.draw(section);
+				// A chimney may go on into a chunk that has only now been loaded.
+				section.draughts = null;
 			}
 
 			if (section.now == null && section.smoke == null || section.materials == null) {
@@ -431,9 +454,14 @@ public final class HeatLevel {
 
 			int turn = this.step + (int) (section.key ^ section.key >>> 20);
 
-			if (this.still(section) && turn % STILL_STEPS != 0 || this.thinning > 1 && section.distance > 1 && turn % this.thinning != 0) {
+			int every = Math.max(this.still(section) ? STILL_STEPS : 1, section.distance > 1 ? this.thinning : 1);
+
+			if (turn % every != 0) {
 				continue;
 			}
+
+			// Other pairs of cells trade every time, also in a section whose turn only comes on even steps.
+			section.odd = (this.step / every & 1) == 1;
 
 			this.queue.add(section);
 		}
@@ -473,6 +501,7 @@ public final class HeatLevel {
 	}
 
 	private float computeSmoke(HeatSection section) {
+		section.smokeSteps++;
 		System.arraycopy(section.smoke, 0, this.scratch, 0, HeatKernel.SIZE);
 
 		for (int side = 0; side < 6; side++) {
@@ -480,24 +509,29 @@ public final class HeatLevel {
 			float[] values = other == null ? null : other.smoke;
 			int from = FACE_OUTSIDE[side];
 			int inside = FACE_INSIDE[side ^ 1];
-			int own = FACE_INSIDE[side];
+			// Too far up from the players to be computed at all: smoke leaves a tall chimney there, or it would pile up in it.
+			float nobody = side == 1 && !this.covered.containsKey(SectionPos.asLong(section.x, section.y + 1, section.z)) ? 0 : SmokeKernel.ABSENT;
 
 			for (int a = 0; a < 16; a++) {
 				for (int b = 0; b < 16; b++) {
 					int shift = a * FACE_A[side] + b * FACE_B[side];
-					// Nothing flows towards a section without smoke until it takes part itself.
-					this.scratch[from + shift] = values == null ? section.smoke[own + shift] : values[inside + shift];
+					this.scratch[from + shift] = values == null ? nobody : values[inside + shift];
 				}
 			}
 		}
 
-		SmokeKernel.rise(this.scratch, section.materials, this.config.smoke, (this.step & 1) == 1);
-		SmokeKernel.blow(this.scratch, section.materials, this.wind.x() * this.wind.strength() * this.windShare, this.wind.z() * this.wind.strength() * this.windShare);
-		SmokeKernel.step(this.scratch, section.smokeNext, section.materials, this.config.smoke);
+		if (section.draughts == null) {
+			section.draughts = new byte[HeatKernel.SIZE];
+			this.draught.find(section.draughts, section.x, section.y, section.z, this.config.smoke.draughtReach);
+		}
+
+		SmokeKernel.rise(this.scratch, section.materials, section.draughts, this.config.smoke, section.odd);
+		SmokeKernel.blow(this.scratch, section.materials, section.draughts, this.wind.x() * this.wind.strength() * this.windShare, this.wind.z() * this.wind.strength() * this.windShare);
+		SmokeKernel.step(this.scratch, section.smokeNext, section.materials, section.draughts, this.config.smoke);
 
 		for (int i = 0; i < section.smokers.size(); i++) {
 			int cell = section.smokers.getInt(i);
-			section.smokeNext[cell] = Math.min(1, section.smokeNext[cell] + section.smokeAmounts.getFloat(i) * Math.min(1, section.smokeShares.getFloat(i)));
+			section.smokeNext[cell] = Math.min(SmokeKernel.full(section.draughts[cell], section.materials[cell]), section.smokeNext[cell] + section.smokeAmounts.getFloat(i) * Math.min(1, section.smokeShares.getFloat(i)));
 		}
 
 		float most = 0;
@@ -532,7 +566,7 @@ public final class HeatLevel {
 			}
 		}
 
-		HeatKernel.rise(this.scratch, section.materials, this.rates, (this.step & 1) == 1);
+		HeatKernel.rise(this.scratch, section.materials, this.rates, section.odd);
 		HeatKernel.step(this.scratch, section.next, section.materials, this.rates);
 
 		for (int i = 0; i < section.heated.size(); i += 2) {
@@ -624,7 +658,7 @@ public final class HeatLevel {
 		YearwheelConfig.Smoke smoke = this.config.smoke;
 
 		for (int cell : section.flues) {
-			float thick = section.smoke[cell];
+			float thick = thickness(section, cell);
 
 			if (thick < smoke.pipeFrom) {
 				continue;
@@ -679,12 +713,13 @@ public final class HeatLevel {
 				int cell = HeatKernel.index(0, y, z);
 
 				for (int end = cell + 16; cell < end; cell++) {
-					most = Math.max(most, section.smoke[cell]);
+					most = Math.max(most, thickness(section, cell));
 				}
 			}
 		}
 
-		if (most < SMOKE_SPREAD && section.smokers.isEmpty()) {
+		// What comes up a chimney crosses the border only every other step: give it time to arrive.
+		if (most < SMOKE_SPREAD && section.smokers.isEmpty() && section.smokeSteps >= NEW_SMOKE_STEPS) {
 			section.smoke = null;
 			section.smokeNext = null;
 			return;
@@ -703,7 +738,7 @@ public final class HeatLevel {
 				for (int b = 0; b < 16; b++) {
 					int cell = FACE_INSIDE[side] + a * FACE_A[side] + b * FACE_B[side];
 
-					if (section.smoke[cell] > SMOKE_SPREAD && HeatMaterial.isAir(section.materials[cell + SIDE_X[side] * HeatKernel.X
+					if (thickness(section, cell) > SMOKE_SPREAD && HeatMaterial.isAir(section.materials[cell + SIDE_X[side] * HeatKernel.X
 						+ SIDE_Y[side] * HeatKernel.Y + SIDE_Z[side] * HeatKernel.Z])) {
 						reaches = true;
 						break;
@@ -922,10 +957,27 @@ public final class HeatLevel {
 			}
 		}
 
+		if (HeatMaterial.isAir(BlockHeat.material(before)) != HeatMaterial.isAir(BlockHeat.material(after)) || BlockHeat.roof(before) != BlockHeat.roof(after)) {
+			this.draughtChanged(x >> 4, y >> 4, z >> 4);
+		}
+
 		// A new roof or a hole in it changes the air all the way down.
 		if (BlockHeat.roof(before) != BlockHeat.roof(after) && y >= chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15)) {
 			for (int down = 1; down <= this.config.radiusSections * 2 + 2; down++) {
 				this.dirty(SectionPos.asLong(x >> 4, (y >> 4) - down, z >> 4));
+			}
+		}
+	}
+
+	/** Forgets where chimneys draw around a section and in the ones below it: a lid counts all the way down. */
+	private void draughtChanged(int x, int y, int z) {
+		for (int down = -1; down <= DRAUGHT_SECTIONS; down++) {
+			for (int column = 0; column < 9; column++) {
+				HeatSection section = this.sections.get(SectionPos.asLong(x + column % 3 - 1, y - down, z + column / 3 - 1));
+
+				if (section != null) {
+					section.draughts = null;
+				}
 			}
 		}
 	}
@@ -1048,6 +1100,7 @@ public final class HeatLevel {
 		this.lookAround(section, materials);
 		this.lookAtWater(section, materials, water, columns);
 		section.materials = materials;
+		this.draughtChanged(section.x, section.y, section.z);
 		this.lookForSmoke(section, blocks);
 
 		if (section.strong) {

@@ -191,7 +191,7 @@ Wind, dunes, sandstorms and severe storms, drying water, water roofs, fire in a 
 - Torches only warm the spot next to them. They will not heat a house.
 - Copper without wax turns green over time and carries less heat. A double window holds heat better than a single one.
 - For a warm floor, use copper or a passage with hot air from a campfire.
-- One furnace needs no chimney, several do.
+- One furnace needs no chimney, several do. Put a campfire right under its chimney: a 1×1 shaft is enough for one, two or more need a wider one.
 - Blocks, stairs and slabs next to lava get red-hot and burn. Sneaking over them is safe.
 - Frozen water does not water farmland. Ice and snow layers melt in the warmth, even if you placed them.
 - In the hot sun an infinite 2×2 water source does not refill. Put a roof over it.

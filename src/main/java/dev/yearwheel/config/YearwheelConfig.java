@@ -567,6 +567,12 @@ public final class YearwheelConfig {
 		public boolean enabled = true;
 		/** Share of the smoke that goes into the cell above, as far as there is room. */
 		public double rise = 0.5;
+		/**
+		 * The same in a chimney of up to 2x2 blocks that is open at the top, and this many blocks below its mouth: there the
+		 * smoke does not get out to the sides.
+		 */
+		public double draught = 1;
+		public int draughtReach = 4;
 		/** Share of a difference that two cells side by side, or one above the other, even out. */
 		public double mixing = 0.22;
 		public double down = 0.02;
